@@ -42,3 +42,6 @@ yarn-error.*
 
 # file environment berisi alamat dan API key mitra
 .env
+
+# dokumen design system (hanya untuk lokal)
+DESIGN_SYSTEM.md

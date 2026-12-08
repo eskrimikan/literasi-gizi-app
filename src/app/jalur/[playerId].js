@@ -3,10 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { PlayerApi } from '../../services/ApiService';
 import PathView from '../../components/PathView';
-import { FruitAvatar } from '../../components/illustrations';
-import { Button, Card, Tag } from '../../components/ui';
+import { KidAvatar } from '../../components/illustrations';
+import { Button, Card, Pill } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { colors, fonts, spacing } from '../../theme';
+import { colors, palette, spacing, type } from '../../theme';
 import { confirmAction, notify } from '../../utils/dialog';
 import { friendlyError } from '../../utils/labels';
 
@@ -38,25 +38,21 @@ export default function PlayerPathScreen() {
   };
 
   const header = player ? (
-    <Card style={styles.header}>
+    <Card style={styles.header} padding={spacing.md}>
       <View style={styles.row}>
-        <FruitAvatar name={player.display_name} size={56} />
+        <View style={styles.avatarRing}>
+          <KidAvatar name={player.display_name} size={56} />
+        </View>
         <View style={styles.info}>
           <Text style={styles.name}>{player.display_name}</Text>
-          <View style={styles.tags}>
-            <Tag label={`Kelas ${player.grade}`} color={colors.primaryDark} bg={colors.primarySoft} icon="school" />
-            <Tag label={`${player.daily_limit_minutes} menit/hari`} color={colors.skyDark} bg={colors.skySoft} icon="time" />
+          <View style={styles.pills}>
+            <Pill label={`Kelas ${player.grade}`} tone="primary" icon="school" />
+            <Pill label={`${player.daily_limit_minutes} menit/hari`} tone="info" icon="time" />
           </View>
         </View>
       </View>
       {session?.role === 'parent' ? (
-        <Button
-          title="Hapus profil"
-          variant="dangerGhost"
-          icon="trash-outline"
-          onPress={confirmDelete}
-          style={styles.delete}
-        />
+        <Button title="Hapus profil" variant="dangerGhost" size="sm" icon="trash-outline" block={false} onPress={confirmDelete} style={styles.delete} />
       ) : null}
     </Card>
   ) : null;
@@ -72,8 +68,9 @@ export default function PlayerPathScreen() {
 const styles = StyleSheet.create({
   header: {},
   row: { flexDirection: 'row', alignItems: 'center' },
+  avatarRing: { backgroundColor: palette.blueSoft, borderRadius: 36, padding: 4 },
   info: { flex: 1, marginLeft: spacing.md },
-  name: { fontFamily: fonts.heading, fontSize: 20, color: colors.text },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  name: { ...type.h2, color: colors.text },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   delete: { alignSelf: 'flex-end', marginTop: spacing.xs, paddingHorizontal: 0 },
 });

@@ -1,19 +1,17 @@
 import { Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { tabOptions } from '../../components/tabOptions';
-import { colors } from '../../theme';
+import { FloatingTabBar } from '../../components/ui';
 
-// Tab untuk mode orang tua (warna pink).
+// Tab mode orang tua.
 export default function ParentTabs() {
   return (
-    <Tabs screenOptions={tabOptions(colors.pinkDark)}>
+    <Tabs screenOptions={tabOptions()} tabBar={(props) => <FloatingTabBar {...props} tone="primary" />}>
       <Tabs.Screen
         name="anak"
         options={{
           title: 'Anak',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'people' : 'people-outline'} size={size + 2} color={color} />
-          ),
+          tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'people' : 'people-outline'} size={size} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -30,7 +28,7 @@ export default function ParentTabs() {
         options={{
           title: 'Akun',
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'person-circle' : 'person-circle-outline'} size={size + 2} color={color} />
+            <Ionicons name={focused ? 'person-circle' : 'person-circle-outline'} size={size} color={color} />
           ),
         }}
       />

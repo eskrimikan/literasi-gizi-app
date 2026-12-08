@@ -4,11 +4,11 @@ import { router, useFocusEffect } from 'expo-router';
 import { PlayerApi } from '../../services/ApiService';
 import ProgressView from '../../components/ProgressView';
 import { Mascot } from '../../components/illustrations';
-import { Button, Chip, EmptyState, ErrorState, Hero, Loading, Screen } from '../../components/ui';
-import { colors, spacing } from '../../theme';
+import { Button, Chip, EmptyState, ErrorState, HeroHeader, Loading, Screen } from '../../components/ui';
+import { spacing } from '../../theme';
 import { friendlyError } from '../../utils/labels';
 
-// Laporan progres untuk orang tua: pilih anak, lalu lihat poin, misi, dan lencana.
+// Laporan progres untuk orang tua: pilih anak, lalu lihat level, misi, dan lencana.
 export default function ParentProgressScreen() {
   const [players, setPlayers] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
@@ -19,9 +19,7 @@ export default function ParentProgressScreen() {
       setError(null);
       const list = await PlayerApi.list();
       setPlayers(list);
-      setSelectedId((current) =>
-        current && list.some((p) => p.id === current) ? current : list[0] ? list[0].id : null
-      );
+      setSelectedId((current) => (current && list.some((p) => p.id === current) ? current : list[0] ? list[0].id : null));
     } catch (e) {
       setError(friendlyError(e, 'Gagal memuat profil anak.'));
     }
@@ -34,62 +32,54 @@ export default function ParentProgressScreen() {
   );
 
   const selected = players ? players.find((p) => p.id === selectedId) : null;
-  const hero = (
-    <Hero
-      color={colors.pink}
-      title="Laporan Progres"
-      subtitle={selected ? `Perkembangan ${selected.display_name} hari ini` : 'Pantau perkembangan anak'}
-      art={<Mascot size={84} mood="wow" />}
-    />
+
+  const selector =
+    players && players.length > 1 ? (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.selector} contentContainerStyle={styles.selectorInner}>
+        {players.map((player) => (
+          <Chip
+            key={player.id}
+            label={player.display_name}
+            selected={player.id === selectedId}
+            tone="reward"
+            onPress={() => setSelectedId(player.id)}
+          />
+        ))}
+      </ScrollView>
+    ) : null;
+
+  const header = (
+    <HeroHeader
+      eyebrow="Laporan progres"
+      title={selected ? selected.display_name : 'Progres anak'}
+      subtitle={selected ? `Kelas ${selected.grade} · pantau belajarnya hari ini` : 'Pantau perkembangan belajar anak'}
+      art={<Mascot size={92} mood="happy" />}
+      overlap
+    >
+      {selector}
+    </HeroHeader>
   );
 
   if (!players || error || players.length === 0) {
     return (
-      <Screen hero={hero} topColor={colors.pink}>
+      <Screen header={header}>
         {!players && !error ? <Loading /> : null}
         {error ? <ErrorState message={error} onRetry={load} /> : null}
         {players && players.length === 0 ? (
           <EmptyState
             title="Belum ada data progres"
             message="Tambahkan profil anak terlebih dahulu."
-            action={
-              <Button title="Tambah profil anak" variant="pink" onPress={() => router.push('/tambah-anak')} style={styles.action} />
-            }
+            action={<Button title="Tambah profil anak" icon="add" onPress={() => router.push('/tambah-anak')} />}
           />
         ) : null}
       </Screen>
     );
   }
 
-  const selector = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.selector}>
-      {players.map((player) => (
-        <Chip
-          key={player.id}
-          label={player.display_name}
-          selected={player.id === selectedId}
-          color={colors.pink}
-          shadow={colors.pinkDark}
-          onPress={() => setSelectedId(player.id)}
-        />
-      ))}
-    </ScrollView>
-  );
-
-  return (
-    <ProgressView
-      key={selectedId}
-      playerId={selectedId}
-      canCheckMission
-      hero={hero}
-      topColor={colors.pink}
-      edges={['top']}
-      header={players.length > 1 ? selector : null}
-    />
-  );
+  return <ProgressView key={selectedId} playerId={selectedId} canCheckMission header={header} edges={['top']} audience="parent" />;
 }
 
 const styles = StyleSheet.create({
-  selector: { marginBottom: spacing.sm },
-  action: { marginTop: spacing.md, alignSelf: 'stretch' },
+  selector: { marginTop: spacing.md, marginBottom: spacing.lg, marginHorizontal: -spacing.md - 4 },
+  selectorInner: { paddingHorizontal: spacing.md + 4 },
 });

@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LearningApi } from '../../services/ApiService';
-import { Mascot } from '../../components/illustrations';
-import { Body, Button, ErrorState, Loading, ProgressBar, Screen } from '../../components/ui';
-import { colors, fonts, radius, spacing } from '../../theme';
+import { Mascot, TopicSticker } from '../../components/illustrations';
+import { Button, Caption, ErrorState, IconButton, Layered, Loading, Pill, Screen, SegmentBar } from '../../components/ui';
+import { colors, fonts, ledge, palette, radius, shadow, spacing, type } from '../../theme';
 import { friendlyError, topicLabel } from '../../utils/labels';
 
-const DIFFICULTY = { 1: 'Mudah', 2: 'Sedang', 3: 'Menantang' };
+const DIFFICULTY = {
+  1: { label: 'Mudah', tone: 'success' },
+  2: { label: 'Sedang', tone: 'reward' },
+  3: { label: 'Menantang', tone: 'accent' },
+};
 const LETTERS = ['A', 'B', 'C', 'D'];
-const LETTER_COLORS = ['#6EC1F7', '#FF7EA6', '#B38CF5', '#FF9F43'];
+const LETTER_TONES = [palette.sky, palette.berry, palette.blue, palette.jeru];
 
 // Kuis adaptif (konteks Jalur Belajar & Kuis).
 // Backend memilih tingkat kesulitan soal berikutnya dari jawaban sebelumnya.
@@ -64,10 +68,7 @@ export default function QuizScreen() {
   const next = () => {
     if (!pending) return;
     if (pending.finished && pending.result) {
-      router.replace({
-        pathname: '/hasil',
-        params: { result: JSON.stringify(pending.result), playerId, moduleId },
-      });
+      router.replace({ pathname: '/hasil', params: { result: JSON.stringify(pending.result), playerId, moduleId } });
       return;
     }
     if (!pending.nextQuestion) {
@@ -81,70 +82,116 @@ export default function QuizScreen() {
     setPending(null);
   };
 
+  const hideHeader = <Stack.Screen options={{ headerShown: false }} />;
+
   if (error && !question) {
     return (
-      <Screen edges={['bottom']}>
+      <Screen edges={['top', 'bottom']}>
+        {hideHeader}
         <ErrorState message={error} onRetry={error.includes('habis') ? undefined : start} />
         <Button title="Kembali" variant="secondary" onPress={() => router.back()} />
       </Screen>
     );
   }
 
-  if (!question) return <Loading label="Menyiapkan soal..." />;
+  if (!question) {
+    return (
+      <Screen edges={['top', 'bottom']} scroll={false}>
+        {hideHeader}
+        <Loading label="Menyiapkan soal..." />
+      </Screen>
+    );
+  }
 
   const shownNumber = Math.min(number, total || number);
+  const answered = shownNumber - (feedback ? 0 : 1);
   const mood = feedback ? (feedback.isCorrect ? 'party' : 'sad') : submitting ? 'think' : 'happy';
+  const diff = DIFFICULTY[question.difficulty];
+
+  const footer = feedback ? (
+    <View style={[styles.sheet, feedback.isCorrect ? styles.sheetOk : styles.sheetNo]}>
+      <View style={styles.sheetHead}>
+        <View style={[styles.sheetIcon, { backgroundColor: feedback.isCorrect ? palette.leaf : palette.jeru }]}>
+          <Ionicons name={feedback.isCorrect ? 'checkmark' : 'bulb'} size={22} color="#fff" />
+        </View>
+        <Text style={[styles.sheetTitle, { color: feedback.isCorrect ? palette.leafDark : palette.jeruDark }]}>
+          {feedback.isCorrect ? 'Benar, hebat!' : 'Belum tepat, tidak apa-apa!'}
+        </Text>
+      </View>
+      <Text style={styles.sheetText}>{feedback.explanation}</Text>
+      <Button
+        title={pending && pending.finished ? 'Lihat hasil' : 'Lanjut'}
+        variant={feedback.isCorrect ? 'success' : 'reward'}
+        iconRight={pending && pending.finished ? 'trophy' : 'arrow-forward'}
+        onPress={next}
+        style={styles.sheetButton}
+      />
+    </View>
+  ) : (
+    <Text style={styles.hint}>{submitting ? 'Memeriksa jawaban...' : 'Ketuk satu jawaban yang menurutmu benar.'}</Text>
+  );
 
   return (
-    <Screen edges={['bottom']}>
-      <View style={styles.progressHead}>
-        <Text style={styles.counter}>Soal {shownNumber}/{total}</Text>
-        <View style={styles.levelPill}>
-          <Ionicons name="flash" size={13} color={colors.yellowDark} />
-          <Text style={styles.level}>{DIFFICULTY[question.difficulty] || ''}</Text>
-        </View>
+    <Screen edges={['top', 'bottom']} footer={footer}>
+      {hideHeader}
+      <View style={styles.topBar}>
+        <IconButton icon="close" tone="neutral" size={40} onPress={() => router.back()} accessibilityLabel="Tutup kuis" />
+        <SegmentBar total={total} value={answered} current={feedback ? undefined : shownNumber - 1} tone="reward" style={styles.segments} />
+        <Text style={styles.counter}>
+          {shownNumber}/{total}
+        </Text>
       </View>
-      <ProgressBar value={shownNumber - (feedback ? 0 : 1)} max={total} color={colors.yellow} height={16} style={styles.bar} />
 
-      <View style={styles.questionRow}>
-        <Mascot size={86} mood={mood} />
-        <View style={styles.questionBubble}>
-          <View style={styles.bubbleTail} />
-          <Text style={styles.topic}>{topicLabel(question.topic)}</Text>
+      <View style={styles.questionWrap}>
+        <Layered tone="reward" tilt={2.5}>
+        <View style={styles.questionCard}>
+          <View style={styles.sticker} pointerEvents="none">
+            <TopicSticker topic={question.topic} size={58} tilt={8} />
+          </View>
+          <View style={styles.metaRow}>
+            <Caption color={colors.textMuted}>{topicLabel(question.topic)}</Caption>
+            {diff ? <Pill label={diff.label} tone={diff.tone} icon="flash" style={styles.diff} /> : null}
+          </View>
           <Text style={styles.question}>{question.text}</Text>
+        </View>
+        </Layered>
+        <View style={styles.jeru} pointerEvents="none">
+          <Mascot size={82} mood={mood} peek />
         </View>
       </View>
 
       {question.options.map((option, index) => {
         const isChosen = chosen === index;
         const isCorrect = feedback && feedback.correctIndex === index;
-        const isWrongChoice = feedback && isChosen && !feedback.isCorrect;
+        const isWrong = feedback && isChosen && !feedback.isCorrect;
+        const dim = feedback && !isCorrect && !isWrong;
         return (
           <Pressable
             key={`${question.id}-${index}`}
             onPress={() => answer(index)}
             disabled={Boolean(feedback) || submitting}
+            accessibilityRole="button"
             style={({ pressed }) => [
               styles.option,
               isChosen && !feedback && styles.optionChosen,
               isCorrect && styles.optionCorrect,
-              isWrongChoice && styles.optionWrong,
-              feedback && !isCorrect && !isWrongChoice && styles.optionDim,
+              isWrong && styles.optionWrong,
+              dim && styles.optionDim,
               pressed && !feedback && styles.optionPressed,
             ]}
           >
             <View
               style={[
                 styles.letter,
-                { backgroundColor: LETTER_COLORS[index % LETTER_COLORS.length] },
-                isCorrect && styles.letterCorrect,
-                isWrongChoice && styles.letterWrong,
+                { backgroundColor: LETTER_TONES[index % LETTER_TONES.length] },
+                isCorrect && { backgroundColor: palette.leaf },
+                isWrong && { backgroundColor: palette.danger },
               ]}
             >
               {isCorrect ? (
-                <Ionicons name="checkmark" size={20} color={colors.white} />
-              ) : isWrongChoice ? (
-                <Ionicons name="close" size={20} color={colors.white} />
+                <Ionicons name="checkmark" size={20} color="#fff" />
+              ) : isWrong ? (
+                <Ionicons name="close" size={20} color="#fff" />
               ) : (
                 <Text style={styles.letterText}>{LETTERS[index]}</Text>
               )}
@@ -154,102 +201,62 @@ export default function QuizScreen() {
         );
       })}
 
-      {error ? <Body style={styles.inlineError}>{error}</Body> : null}
-
-      {feedback ? (
-        <View style={[styles.feedback, feedback.isCorrect ? styles.feedbackOk : styles.feedbackNo]}>
-          <Text style={[styles.feedbackTitle, { color: feedback.isCorrect ? colors.primaryDark : colors.orangeDark }]}>
-            {feedback.isCorrect ? 'Benar, hebat!' : 'Belum tepat, tidak apa-apa!'}
-          </Text>
-          <Body>{feedback.explanation}</Body>
-          <Button
-            title={pending && pending.finished ? 'Lihat hasil' : 'Lanjut'}
-            variant={feedback.isCorrect ? 'primary' : 'yellow'}
-            icon={pending && pending.finished ? 'trophy' : 'arrow-forward'}
-            onPress={next}
-            style={styles.nextButton}
-          />
-        </View>
-      ) : (
-        <Body muted style={styles.center}>{submitting ? 'Memeriksa jawaban...' : 'Ketuk satu jawaban.'}</Body>
-      )}
+      {error ? <Text style={styles.inlineError}>{error}</Text> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  progressHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  counter: { fontFamily: fonts.heading, fontSize: 17, color: colors.text },
-  levelPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.yellowSoft,
-    borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  level: { fontFamily: fonts.medium, fontSize: 13, color: colors.yellowDark, marginLeft: 3 },
-  bar: { marginBottom: spacing.md },
-  questionRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: spacing.md },
-  questionBubble: {
-    flex: 1,
+  topBar: { flexDirection: 'row', alignItems: 'center' },
+  segments: { flex: 1, marginHorizontal: spacing.sm + 2 },
+  counter: { fontFamily: fonts.display, fontSize: 16, color: colors.text, minWidth: 34, textAlign: 'right' },
+
+  questionWrap: { marginTop: 66, marginBottom: spacing.md },
+  jeru: { position: 'absolute', left: 14, top: -59, zIndex: 2 },
+  questionCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    borderBottomWidth: 5,
-    borderBottomColor: colors.borderStrong,
-    padding: spacing.md,
-    marginLeft: spacing.sm,
+    padding: spacing.lg,
+    paddingTop: spacing.lg + 4,
+    minHeight: 150,
+    ...shadow.md,
   },
-  bubbleTail: {
-    position: 'absolute',
-    left: -10,
-    bottom: 18,
-    width: 18,
-    height: 18,
-    backgroundColor: colors.surface,
-    borderLeftWidth: 2,
-    borderBottomWidth: 2,
-    borderColor: colors.border,
-    transform: [{ rotate: '45deg' }],
-  },
-  topic: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted, marginBottom: 2 },
-  question: { fontFamily: fonts.heading, fontSize: 21, lineHeight: 28, color: colors.text },
+  sticker: { position: 'absolute', right: -6, top: -22 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm, paddingRight: 48 },
+  diff: { marginLeft: spacing.sm },
+  question: { ...type.h2, fontSize: 22, lineHeight: 30, color: colors.text },
+
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 2,
     borderColor: colors.border,
-    borderBottomWidth: 5,
+    borderBottomWidth: ledge.md,
     borderBottomColor: colors.borderStrong,
-    borderRadius: radius.md,
+    borderRadius: radius.md + 2,
     padding: spacing.sm + 4,
     marginBottom: spacing.sm + 2,
   },
   optionPressed: { borderBottomWidth: 2, marginTop: 3 },
-  optionChosen: { borderColor: colors.yellow, borderBottomColor: colors.yellowDark },
-  optionCorrect: { borderColor: colors.primary, borderBottomColor: colors.primaryDark, backgroundColor: colors.primarySoft },
-  optionWrong: { borderColor: colors.danger, borderBottomColor: colors.dangerDark, backgroundColor: colors.dangerSoft },
-  optionDim: { opacity: 0.55 },
-  letter: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.sm + 4,
-  },
-  letterCorrect: { backgroundColor: colors.primary },
-  letterWrong: { backgroundColor: colors.danger },
-  letterText: { fontFamily: fonts.display, fontSize: 18, color: colors.white },
-  optionText: { flex: 1, fontFamily: fonts.medium, fontSize: 18, color: colors.text, lineHeight: 24 },
-  feedback: { borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.xs },
-  feedbackOk: { backgroundColor: colors.primarySoft },
-  feedbackNo: { backgroundColor: colors.orangeSoft },
-  feedbackTitle: { fontFamily: fonts.display, fontSize: 21, marginBottom: 4 },
-  nextButton: { marginTop: spacing.md },
-  inlineError: { color: colors.danger, marginVertical: spacing.sm },
-  center: { textAlign: 'center', marginTop: spacing.sm },
+  optionChosen: { borderColor: palette.blue, borderBottomColor: palette.blueDark, backgroundColor: palette.blueSoft },
+  optionCorrect: { borderColor: palette.leaf, borderBottomColor: palette.leafDark, backgroundColor: palette.leafSoft },
+  optionWrong: { borderColor: palette.danger, borderBottomColor: palette.dangerDark, backgroundColor: palette.dangerSoft },
+  optionDim: { opacity: 0.5 },
+  letter: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm + 4 },
+  letterText: { fontFamily: fonts.display, fontSize: 18, color: '#fff' },
+  optionText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23, color: colors.text },
+
+  hint: { ...type.small, color: colors.textMuted, textAlign: 'center', paddingVertical: spacing.xs },
+  sheet: { borderRadius: radius.lg, padding: spacing.md },
+  sheetOk: { backgroundColor: palette.leafSoft },
+  sheetNo: { backgroundColor: palette.jeruSoft },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs },
+  sheetIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm },
+  sheetTitle: { ...type.h2, fontSize: 20 },
+  sheetText: { ...type.small, fontSize: 15, lineHeight: 21, color: colors.text },
+  sheetButton: { marginTop: spacing.md },
+  inlineError: { ...type.small, color: colors.danger, marginVertical: spacing.sm, textAlign: 'center' },
 });

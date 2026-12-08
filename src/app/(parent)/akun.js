@@ -1,11 +1,19 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '../../context/AuthContext';
 import { API_BASE_URL, PARTNER_APIS } from '../../services/config';
 import { Mascot } from '../../components/illustrations';
-import { Body, Button, Card, Hero, Screen, SectionTitle } from '../../components/ui';
-import { colors, fonts, spacing } from '../../theme';
+import { Button, Card, HeroHeader, IconBadge, ListRow, Screen, SectionHeader } from '../../components/ui';
+import { colors, palette, spacing, type } from '../../theme';
 import { confirmAction } from '../../utils/dialog';
+
+function StatusDot({ on }) {
+  return (
+    <View style={[styles.statusPill, { backgroundColor: on ? palette.leafSoft : colors.lockedSoft }]}>
+      <View style={[styles.dot, { backgroundColor: on ? palette.leaf : colors.locked }]} />
+      <Text style={[styles.statusText, { color: on ? palette.leafDark : colors.textMuted }]}>{on ? 'Aktif' : 'Belum'}</Text>
+    </View>
+  );
+}
 
 export default function AccountScreen() {
   const { session, signOut } = useAuth();
@@ -20,60 +28,36 @@ export default function AccountScreen() {
     });
   };
 
-  const hero = (
-    <Hero color={colors.pink} title="Akun Saya" subtitle={session?.user?.email} art={<Mascot size={80} mood="happy" />} />
-  );
+  const header = <HeroHeader eyebrow="Pengaturan" title="Akun Saya" subtitle={session?.user?.email} art={<Mascot size={96} mood="happy" />} overlap />;
 
   return (
-    <Screen hero={hero} topColor={colors.pink}>
-      <Card>
-        <View style={styles.row}>
-          <View style={[styles.iconBox, { backgroundColor: colors.pinkSoft }]}>
-            <Ionicons name="mail" size={20} color={colors.pinkDark} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.label}>Email</Text>
-            <Text style={styles.value}>{session?.user?.email}</Text>
-          </View>
-        </View>
-        <View style={[styles.row, styles.gap]}>
-          <View style={[styles.iconBox, { backgroundColor: colors.yellowSoft }]}>
-            <Ionicons name="shield-checkmark" size={20} color={colors.yellowDark} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.label}>Peran</Text>
-            <Text style={styles.value}>Orang tua (pengelola akun anak)</Text>
-          </View>
-        </View>
+    <Screen header={header} contentStyle={styles.content}>
+      <Card style={styles.first} padding={spacing.md}>
+        <ListRow icon="mail" tone="accent" title="Email" subtitle={session?.user?.email} />
+        <ListRow icon="shield-checkmark" tone="reward" title="Peran" subtitle="Orang tua (pengelola akun anak)" divider={false} />
       </Card>
 
-      <SectionTitle icon="lock-closed" iconColor={colors.primary}>Privasi data anak</SectionTitle>
-      <Card tone={{ bg: colors.primarySoft, border: colors.primarySoft, shadow: '#C7E8B8' }}>
-        <Body>
-          Data anak hanya bisa dilihat akun orang tua yang membuat profilnya. Tidak ada papan
-          peringkat antaranak. Semua data saat pengembangan adalah data uji.
-        </Body>
+      <SectionHeader title="Privasi data anak" icon="lock-closed" iconTone="success" />
+      <Card variant="tinted" tone="success" style={styles.privacy}>
+        <IconBadge icon="shield-checkmark" tone="success" solid size={40} />
+        <Text style={styles.privacyText}>
+          Data anak hanya bisa dilihat akun orang tua yang membuat profilnya. Tidak ada papan peringkat antaranak. Semua data saat pengembangan adalah data uji.
+        </Text>
       </Card>
 
-      <SectionTitle icon="git-network" iconColor={colors.sky}>Layanan terhubung</SectionTitle>
-      <Card>
-        <View style={styles.serviceRow}>
-          <View style={[styles.dot, styles.dotOn]} />
-          <View style={styles.flex}>
-            <Text style={styles.serviceName}>LiterasiGizi API</Text>
-            <Body muted style={styles.small}>{API_BASE_URL}</Body>
-          </View>
-        </View>
-        {Object.values(PARTNER_APIS).map((partner) => (
-          <View key={partner.name} style={styles.serviceRow}>
-            <View style={[styles.dot, partner.enabled ? styles.dotOn : styles.dotOff]} />
-            <View style={styles.flex}>
-              <Text style={styles.serviceName}>{partner.name}</Text>
-              <Body muted style={styles.small}>
-                {partner.enabled ? partner.baseUrl : 'Belum dihubungkan (integrasi antarkelompok)'}
-              </Body>
-            </View>
-          </View>
+      <SectionHeader title="Layanan terhubung" icon="git-network" iconTone="info" />
+      <Card padding={spacing.md}>
+        <ListRow icon="server" tone="primary" title="LiterasiGizi API" subtitle={API_BASE_URL} right={<StatusDot on />} />
+        {Object.values(PARTNER_APIS).map((partner, i, arr) => (
+          <ListRow
+            key={partner.name}
+            icon="link"
+            tone="info"
+            title={partner.name}
+            subtitle={partner.enabled ? partner.baseUrl : 'Integrasi antarkelompok'}
+            right={<StatusDot on={partner.enabled} />}
+            divider={i < arr.length - 1}
+          />
         ))}
       </Card>
 
@@ -83,17 +67,12 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  gap: { marginTop: spacing.md },
-  iconBox: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm + 4 },
-  label: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
-  value: { fontFamily: fonts.heading, fontSize: 16, color: colors.text },
-  serviceRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
-  dot: { width: 12, height: 12, borderRadius: 6, marginRight: spacing.sm + 2 },
-  dotOn: { backgroundColor: colors.primary },
-  dotOff: { backgroundColor: colors.locked },
-  serviceName: { fontFamily: fonts.heading, fontSize: 15, color: colors.text },
-  small: { fontSize: 13, lineHeight: 18 },
+  content: { paddingTop: 0 },
+  first: { marginTop: -44 },
+  privacy: { flexDirection: 'row', alignItems: 'flex-start' },
+  privacyText: { ...type.small, color: colors.text, flex: 1, marginLeft: spacing.sm + 4 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  dot: { width: 8, height: 8, borderRadius: 4, marginRight: 5 },
+  statusText: { ...type.caption, letterSpacing: 0 },
   logout: { marginTop: spacing.lg },
 });

@@ -1,9 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '../../context/AuthContext';
-import { FruitAvatar } from '../../components/illustrations';
-import { Body, Button, Card, Hero, Screen } from '../../components/ui';
-import { colors, fonts, spacing } from '../../theme';
+import { KidAvatar, Mascot } from '../../components/illustrations';
+import { Button, Card, HeroHeader, Screen, SpeechBubble, StatTile } from '../../components/ui';
+import { colors, palette, spacing, type } from '../../theme';
 import { confirmAction } from '../../utils/dialog';
 
 export default function ChildProfileScreen() {
@@ -22,47 +21,51 @@ export default function ChildProfileScreen() {
     });
   };
 
-  const hero = (
-    <Hero color={colors.primary} compact>
+  const header = (
+    <HeroHeader tone="primary" overlap>
       <View style={styles.hero}>
         <View style={styles.avatarRing}>
-          <FruitAvatar name={player.display_name} size={96} />
+          <KidAvatar name={player.display_name} size={104} />
         </View>
         <Text style={styles.name}>{player.display_name}</Text>
         <Text style={styles.username}>@{player.username}</Text>
       </View>
-    </Hero>
+    </HeroHeader>
   );
 
   return (
-    <Screen hero={hero} topColor={colors.primary}>
+    <Screen header={header} contentStyle={styles.content}>
       <View style={styles.stats}>
-        <Card style={styles.stat} tone={{ bg: colors.yellowSoft, border: colors.yellowSoft, shadow: '#F5DC94' }}>
-          <Ionicons name="school" size={26} color={colors.yellowDark} />
-          <Text style={styles.statValue}>Kelas {player.grade}</Text>
-          <Text style={styles.statLabel}>jenjang</Text>
-        </Card>
-        <Card style={styles.stat} tone={{ bg: colors.skySoft, border: colors.skySoft, shadow: '#B9DDF5' }}>
-          <Ionicons name="time" size={26} color={colors.skyDark} />
-          <Text style={styles.statValue}>{player.daily_limit_minutes} menit</Text>
-          <Text style={styles.statLabel}>belajar per hari</Text>
-        </Card>
+        <StatTile icon="school" tone="reward" value={`Kelas ${player.grade}`} label="Jenjang" style={styles.tiltA} />
+        <StatTile icon="time" tone="info" value={`${player.daily_limit_minutes} mnt`} label="Belajar per hari" style={styles.tiltB} />
       </View>
-      <Body muted style={styles.note}>Batas waktu belajar diatur oleh orang tuamu, supaya kamu tetap punya waktu bermain.</Body>
+
+      <Card variant="flat" style={styles.tipCard} tilt={-1}>
+        <View style={styles.tipRow}>
+          <Mascot size={72} mood="happy" />
+          <SpeechBubble style={styles.tip}>
+            <Text style={styles.tipText}>Waktu belajarmu diatur orang tua, supaya kamu tetap punya waktu bermain dan istirahat.</Text>
+          </SpeechBubble>
+        </View>
+      </Card>
+
       <Button title="Keluar" variant="secondary" icon="log-out" onPress={confirmSignOut} style={styles.logout} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingBottom: spacing.sm },
-  avatarRing: { backgroundColor: colors.white, borderRadius: 60, padding: 8 },
-  name: { fontFamily: fonts.display, fontSize: 28, color: colors.white, marginTop: spacing.sm },
-  username: { fontFamily: fonts.medium, fontSize: 15, color: 'rgba(255,255,255,0.9)' },
-  stats: { flexDirection: 'row', justifyContent: 'space-between' },
-  stat: { width: '48%', alignItems: 'center' },
-  statValue: { fontFamily: fonts.heading, fontSize: 19, color: colors.text, marginTop: 4 },
-  statLabel: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
-  note: { textAlign: 'center', marginTop: spacing.sm },
-  logout: { marginTop: spacing.lg },
+  content: { paddingTop: 0 },
+  hero: { alignItems: 'center', paddingTop: spacing.sm },
+  avatarRing: { backgroundColor: colors.white, borderRadius: 64, padding: 6, borderBottomWidth: 5, borderBottomColor: palette.blueMist },
+  name: { ...type.h1, color: colors.white, marginTop: spacing.sm },
+  username: { ...type.smallStrong, color: 'rgba(255,255,255,0.85)' },
+  stats: { flexDirection: 'row', gap: spacing.sm + 2, marginTop: -44 },
+  tiltA: { transform: [{ rotate: '-2.5deg' }] },
+  tiltB: { transform: [{ rotate: '2deg' }] },
+  tipCard: { marginTop: spacing.md },
+  tipRow: { flexDirection: 'row', alignItems: 'center' },
+  tip: { flex: 1, marginLeft: spacing.sm },
+  tipText: { ...type.small, color: colors.text },
+  logout: { marginTop: spacing.md },
 });

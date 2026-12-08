@@ -7,6 +7,7 @@ import {
   Fredoka_700Bold,
   useFonts,
 } from '@expo-google-fonts/fredoka';
+import { Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { colors, fonts } from '../theme';
 
@@ -18,6 +19,10 @@ export default function RootLayout() {
     Fredoka_500Medium,
     Fredoka_600SemiBold,
     Fredoka_700Bold,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
   });
 
   if (!fontsLoaded && !fontError) return null;
@@ -43,8 +48,9 @@ function RootNavigator() {
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.primaryDark,
+        headerTintColor: colors.text,
         headerTitleStyle: { fontFamily: fonts.heading, fontSize: 19, color: colors.text },
+        headerTitleAlign: 'center',
         headerShadowVisible: false,
         headerBackTitle: 'Kembali',
         contentStyle: { backgroundColor: colors.background },
