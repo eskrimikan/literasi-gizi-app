@@ -1,22 +1,35 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
-import { API_BASE_URL, PARTNER_APIS } from '../../services/config';
+import { API_BASE_URL, INT_BASE_URL, PARTNERS } from '../../services/config';
+import { PartnerApi } from '../../services/ApiService';
 import { Mascot } from '../../components/illustrations';
 import { Button, Card, HeroHeader, IconBadge, ListRow, Screen, SectionHeader } from '../../components/ui';
 import { colors, palette, spacing, type } from '../../theme';
 import { confirmAction } from '../../utils/dialog';
 
+// on: true (aktif), false (tidak terhubung), null (sedang dicek)
 function StatusDot({ on }) {
+  const label = on === null ? 'Cek...' : on ? 'Aktif' : 'Mati';
   return (
     <View style={[styles.statusPill, { backgroundColor: on ? palette.leafSoft : colors.lockedSoft }]}>
       <View style={[styles.dot, { backgroundColor: on ? palette.leaf : colors.locked }]} />
-      <Text style={[styles.statusText, { color: on ? palette.leafDark : colors.textMuted }]}>{on ? 'Aktif' : 'Belum'}</Text>
+      <Text style={[styles.statusText, { color: on ? palette.leafDark : colors.textMuted }]}>{label}</Text>
     </View>
   );
 }
 
 export default function AccountScreen() {
   const { session, signOut } = useAuth();
+  const [intOnline, setIntOnline] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    PartnerApi.health().then((r) => alive && setIntOnline(Boolean(r.ok && r.status === 'ok')));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const confirmSignOut = () => {
     confirmAction({
@@ -48,15 +61,15 @@ export default function AccountScreen() {
       <SectionHeader title="Layanan terhubung" icon="git-network" iconTone="info" />
       <Card padding={spacing.md}>
         <ListRow icon="server" tone="primary" title="LiterasiGizi API" subtitle={API_BASE_URL} right={<StatusDot on />} />
-        {Object.values(PARTNER_APIS).map((partner, i, arr) => (
+        <ListRow icon="git-merge" tone="info" title="aiko-int (integrasi)" subtitle={INT_BASE_URL} right={<StatusDot on={intOnline} />} />
+        {PARTNERS.map((partner, i) => (
           <ListRow
             key={partner.name}
             icon="link"
-            tone="info"
+            tone="accent"
             title={partner.name}
-            subtitle={partner.enabled ? partner.baseUrl : 'Integrasi antarkelompok'}
-            right={<StatusDot on={partner.enabled} />}
-            divider={i < arr.length - 1}
+            subtitle={partner.usage}
+            divider={i < PARTNERS.length - 1}
           />
         ))}
       </Card>

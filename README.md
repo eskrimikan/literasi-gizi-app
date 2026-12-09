@@ -31,6 +31,21 @@ Untuk mencoba di browser: `npx expo start --web`.
 
 Alamat API bisa diganti tanpa mengubah kode dengan membuat file `.env` dari `.env.example`.
 
+## Mengunduh APK
+
+APK rilis dibangun dengan EAS Build (profil `preview` di `eas.json`):
+
+```bash
+npm i -g eas-cli
+eas login
+eas build -p android --profile preview
+```
+
+Link unduhan APK: _(diisi setelah build selesai)_
+
+Nilai `.env` tidak ikut ke server EAS, jadi alamat API untuk APK ditulis di blok `env`
+pada `eas.json`.
+
 ## Akun demo
 
 Akun ini berasal dari script seed backend (`node scripts/seed.js`) dan hanya berisi data uji.
@@ -59,14 +74,16 @@ pengguna dan PIN yang dibuat orang tuanya.
 | Materi modul | Orang tua, anak | `GET /modules/{id}` |
 | Kuis adaptif dengan penjelasan jawaban | Orang tua, anak | `POST /quizzes/{moduleId}/start`, `POST /quizzes/{sessionId}/answer` |
 | Hasil kuis: skor, poin, level, modul terbuka, misi | Orang tua, anak | hasil dari endpoint answer |
+| Hasil kuis: tantangan kartu pangan (data gizi dari CekJajan) | Orang tua, anak | aiko-int `GET /int/quiz-cards` |
 | Tab Progres: level, misi harian (centang oleh orang tua), penguasaan topik, lencana | Orang tua | `GET /players/{id}/progress`, `/badges`, `/missions`, `POST /missions/{id}/check` |
-| Tab Akun: profil dan status layanan | Orang tua | data sesi |
-| Tab Belajar: jalur belajarku | Anak | `GET /players/{id}/path` |
+| Tab Progres: bacaan untuk orang tua (artikel dari JejakTumbuh) | Orang tua | aiko-int `GET /int/reading` |
+| Tab Akun: profil dan status layanan (termasuk status aiko-int) | Orang tua | data sesi, aiko-int `GET /int/health` |
+| Tab Peta: jalur belajarku | Anak | `GET /players/{id}/path` |
 | Tab Lencana: poin, misi, lencana | Anak | `GET /players/{id}/progress`, `/badges`, `/missions` |
-| Tab Profil | Anak | data sesi |
+| Tab Aku | Anak | data sesi |
 
 Navigasi memakai stack (login, materi, kuis, hasil) dan tab (Anak, Progres, Akun untuk orang
-tua; Belajar, Lencana, Profil untuk anak). Halaman untuk orang tua dan anak dilindungi
+tua; Peta, Lencana, Aku untuk anak). Halaman untuk orang tua dan anak dilindungi
 dengan `Stack.Protected`, jadi anak tidak bisa membuka halaman milik orang tua.
 
 Token login disimpan terenkripsi di HP dengan `expo-secure-store`. Kalau token kedaluwarsa
@@ -87,12 +104,14 @@ src/
     kuis/[moduleId].js
     hasil.js
   services/
-    ApiService.js         semua pemanggilan API (LiterasiGizi dan kelompok lain)
-    config.js             alamat API dan konfigurasi mitra
+    ApiService.js         semua pemanggilan API (LiterasiGizi dan aiko-int)
+    config.js             alamat API inti dan aiko-int
     storage.js            penyimpanan token
   context/AuthContext.js  sesi login orang tua dan anak
-  components/             komponen UI, jalur belajar, dan tampilan progres
+  hooks/usePartner.js     status kartu mitra (memuat, ok, kosong, mitra mati)
+  components/             komponen UI, jalur belajar, progres, kartu mitra (PartnerCards.js)
   utils/                  validasi form, label, dialog
+__tests__/                tes Jest (ApiService, PartnerApi, usePartner, validasi form)
 ```
 
 ## ApiService dan integrasi antarkelompok
@@ -100,23 +119,43 @@ src/
 `src/services/ApiService.js` adalah satu-satunya tempat aplikasi memanggil API:
 
 - `AuthApi`, `PlayerApi`, `ContentApi`, `LearningApi`, `ProgressApi`: microservice
-  LiterasiGizi milik kelompok sendiri.
-- `PartnerApi`: API kelompok lain. Bagian ini sudah disiapkan untuk dua layanan yang
-  disebut di makalah, yaitu layanan penilai jajanan kemasan (bahan kartu pangan untuk
-  soal) dan layanan artikel kesehatan anak (bacaan pendamping orang tua). Integrasinya
-  dikerjakan pada minggu berikutnya.
+  LiterasiGizi milik kelompok sendiri (`https://aiko.stei.site/api`).
+- `PartnerApi`: data kelompok lain, diambil lewat layanan integrasi **aiko-int**
+  (`https://aiko-int.stei.fun/api`, repo <https://github.com/jackoluciano/aiko-int>).
 
-Cara menghubungkan API mitra:
+```text
+App LiterasiGizi --(token login)--> aiko-int (VM) --> CekJajan     (penilaian gizi minuman)
+                                                  --> JejakTumbuh  (artikel gizi dan tumbuh kembang)
+                                                  --> aiko-core    (cek token)
+```
 
-1. Isi `EXPO_PUBLIC_JAJANAN_API_URL`, `EXPO_PUBLIC_ARTIKEL_API_URL`, dan API key di `.env`.
-2. Ubah `enabled` menjadi `true` di `src/services/config.js`.
-3. Sesuaikan path endpoint di `PartnerApi` dengan dokumentasi API mitra.
+| Fungsi | Endpoint aiko-int | Dipakai di |
+|---|---|---|
+| `PartnerApi.quizCards()` | `GET /int/quiz-cards` | Tantangan kartu pangan di layar hasil kuis |
+| `PartnerApi.reading(token, topic, limit)` | `GET /int/reading?topic=&limit=` | Bacaan untuk orang tua di tab Progres |
+| `PartnerApi.health()` | `GET /int/health` | Status layanan di tab Akun |
 
-Catatan: nilai `EXPO_PUBLIC_*` ikut masuk ke dalam aplikasi dan bisa dibaca siapa pun yang
-membongkar aplikasinya. Gunakan API key yang memang ditujukan untuk aplikasi klien.
+Aplikasi hanya memanggil aiko-int dengan token login LiterasiGizi, jadi tidak ada API key
+kelompok lain yang tersimpan di dalam aplikasi. Alamat aiko-int diatur lewat
+`EXPO_PUBLIC_INT_URL`.
+
+`PartnerApi` tidak pernah melempar error. Kalau aiko-int atau mitra mati, kartu
+menampilkan pesan "Layanan mitra sedang tidak tersedia" dan tombol coba lagi, sementara
+bagian aplikasi lain tetap berjalan. Kalau token ditolak (401), pengguna otomatis keluar.
+
+## Pengujian
+
+```bash
+npm test                 # menjalankan semua tes
+npm run test:coverage    # tes dengan laporan coverage
+```
+
+Tes ada di folder `__tests__/`: pemanggilan API inti, `PartnerApi` (sukses, 401, server
+error, jaringan putus, encoding URL), status kartu mitra, dan validasi form (email,
+password, nama pengguna, PIN, profil anak). Hasil terakhir disimpan di
+`bukti/jest-output.txt`.
 
 ## Batasan
 
 - Semua data anak adalah data uji.
-- Belum ada integrasi API kelompok lain (dijadwalkan minggu berikutnya).
 - Fitur Kelas & Tantangan Sekolah untuk guru belum tersedia karena belum ada di backend.

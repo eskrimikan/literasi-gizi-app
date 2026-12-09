@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { PlayerApi } from '../../services/ApiService';
 import ProgressView from '../../components/ProgressView';
+import { BacaanPendamping } from '../../components/PartnerCards';
+import { useAuth } from '../../context/AuthContext';
 import { Mascot } from '../../components/illustrations';
 import { Button, Chip, EmptyState, ErrorState, HeroHeader, Loading, Screen } from '../../components/ui';
 import { spacing } from '../../theme';
@@ -10,6 +12,7 @@ import { friendlyError } from '../../utils/labels';
 
 // Laporan progres untuk orang tua: pilih anak, lalu lihat level, misi, dan lencana.
 export default function ParentProgressScreen() {
+  const { session } = useAuth();
   const [players, setPlayers] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [error, setError] = useState(null);
@@ -76,7 +79,17 @@ export default function ParentProgressScreen() {
     );
   }
 
-  return <ProgressView key={selectedId} playerId={selectedId} canCheckMission header={header} edges={['top']} audience="parent" />;
+  return (
+    <ProgressView
+      key={selectedId}
+      playerId={selectedId}
+      canCheckMission
+      header={header}
+      edges={['top']}
+      audience="parent"
+      extra={<BacaanPendamping token={session?.token} topic="gizi" />}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

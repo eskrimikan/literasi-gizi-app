@@ -10,6 +10,8 @@
       "supportsTablet": false
     },
     "android": {
+      "package": "id.stei.aiko.literasigizi",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#5CBDFF",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -40,8 +40,11 @@ yarn-error.*
 /ios
 /android
 
-# file environment berisi alamat dan API key mitra
+# file environment lokal
 .env
+
+# laporan coverage Jest
+coverage/
 
 # dokumen design system (hanya untuk lokal)
 DESIGN_SYSTEM.md

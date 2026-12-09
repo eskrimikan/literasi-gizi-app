@@ -25,8 +25,24 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "jest",
+    "test:coverage": "jest --coverage --verbose"
   },
   "private": true,
-  "description": "Aplikasi mobile LiterasiGizi (React Native Expo) untuk Tugas Besar II3160 x II3140, Kelompok Aiko"
+  "description": "Aplikasi mobile LiterasiGizi (React Native Expo) untuk Tugas Besar II3160 x II3140, Kelompok Aiko",
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.16"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "collectCoverageFrom": [
+      "src/services/ApiService.js",
+      "src/utils/validation.js",
+      "src/hooks/**/*.js"
+    ]
+  }
 }

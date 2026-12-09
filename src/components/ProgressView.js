@@ -22,7 +22,7 @@ const BADGE_TONES = {
 
 // Progres satu anak (konteks Progres & Pencapaian): level, misi harian,
 // penguasaan per topik, dan koleksi lencana. canCheckMission hanya untuk orang tua.
-export default function ProgressView({ playerId, canCheckMission, header, edges = [], audience = 'child' }) {
+export default function ProgressView({ playerId, canCheckMission, header, edges = [], audience = 'child', extra }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -186,6 +186,9 @@ export default function ProgressView({ playerId, canCheckMission, header, edges 
           ))}
         </Card>
       )}
+
+      {/* Konten tambahan dari layar pemanggil, misalnya bacaan dari mitra */}
+      {extra}
 
       {/* Lencana */}
       <SectionHeader title={`Koleksi lencana ${earnedCount}/${badges.length}`} icon="trophy" iconTone="primary" ribbon={isParent ? undefined : 'primary'} />

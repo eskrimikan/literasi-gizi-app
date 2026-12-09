@@ -1,8 +1,8 @@
-import { API_BASE_URL, PARTNER_APIS, REQUEST_TIMEOUT_MS } from './config';
+import { API_BASE_URL, INT_BASE_URL, INT_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from './config';
 
 // ApiService: satu-satunya tempat aplikasi memanggil API.
 // 1. LiterasiGizi (microservice milik Kelompok Aiko di STB): https://aiko.stei.site/api
-// 2. API kelompok lain (lihat bagian Partner di bawah).
+// 2. aiko-int, layanan integrasi yang menggabungkan data CekJajan dan JejakTumbuh.
 
 export class ApiError extends Error {
   constructor(status, code, message, details = []) {
@@ -137,31 +137,42 @@ export const SystemApi = {
   health: () => request('/health', { auth: false }),
 };
 
-// ---------- API kelompok lain (integrasi) ----------
-// Endpoint di bawah masih contoh. Sesuaikan path dan bentuk datanya dengan
-// dokumentasi API kelompok mitra saat integrasi dikerjakan.
-function partnerRequest(partnerKey, path, options = {}) {
-  const partner = PARTNER_APIS[partnerKey];
-  if (!partner || !partner.enabled || !partner.baseUrl) {
-    return Promise.reject(
-      new ApiError(0, 'PARTNER_NOT_CONFIGURED', `${partner ? partner.name : partnerKey} belum dihubungkan.`)
-    );
+// ---------- Integrasi antarkelompok lewat aiko-int ----------
+// Fungsi ini tidak pernah melempar error. Hasilnya selalu objek:
+//   { ok: true, ...data }                        data berhasil diambil
+//   { ok: false, unauthorized: true, message }   token ditolak (sesi berakhir)
+//   { ok: false, partial: true, message }        aiko-int atau mitra tidak tersedia
+// Jadi layar cukup menampilkan pesan ramah, tidak ada crash saat mitra mati.
+async function intGet(path, token = authToken) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), INT_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${INT_BASE_URL}${path}`, {
+      headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      signal: controller.signal,
+    });
+    if (response.status === 401) {
+      if (token && token === authToken && onUnauthorized) onUnauthorized();
+      return { ok: false, unauthorized: true, message: 'Sesi berakhir. Silakan masuk lagi.' };
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    return { ok: true, ...data };
+  } catch {
+    return { ok: false, partial: true, message: 'Layanan mitra sedang tidak tersedia.' };
+  } finally {
+    clearTimeout(timer);
   }
-  return request(path, {
-    ...options,
-    auth: false,
-    baseUrl: partner.baseUrl,
-    headers: partner.apiKey ? { [partner.apiKeyHeader]: partner.apiKey } : {},
-  });
 }
 
 export const PartnerApi = {
-  isEnabled: (partnerKey) => Boolean(PARTNER_APIS[partnerKey] && PARTNER_APIS[partnerKey].enabled),
-  // Contoh: cari produk jajanan beserta kandungan gizinya.
-  searchSnacks: (query) => partnerRequest('jajanan', `/products?search=${encodeURIComponent(query)}`),
-  // Contoh: artikel kesehatan anak berdasarkan topik modul dan usia anak.
-  articlesByTopic: (topic, age) =>
-    partnerRequest('artikel', `/articles?topic=${encodeURIComponent(topic)}${age ? `&age=${age}` : ''}`),
+  // Cek aiko-int hidup atau tidak (tanpa token).
+  health: () => intGet('/int/health', null),
+  // Kartu soal "minuman mana yang gulanya paling sedikit?", dinilai oleh CekJajan.
+  quizCards: (token) => intGet('/int/quiz-cards', token),
+  // Artikel gizi dan tumbuh kembang dari JejakTumbuh untuk orang tua.
+  reading: (token, topic = '', limit = 3) =>
+    intGet(`/int/reading?topic=${encodeURIComponent(topic)}&limit=${limit}`, token),
 };
 
 export default {

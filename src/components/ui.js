@@ -692,7 +692,9 @@ export function ErrorState({ message, onRetry, title = 'Ups, ada kendala' }) {
 // -----------------------------------------------------------------------------
 // Tab bar mengambang (dipakai di mode anak dan orang tua)
 // -----------------------------------------------------------------------------
-export function FloatingTabBar({ state, descriptors, navigation, tone = 'primary' }) {
+// expo-router 58 memberi emitter dan navigateToTab ke tab bar kustom (bukan navigation).
+// navigation tetap didukung sebagai cadangan untuk versi lama.
+export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, navigation, tone = 'primary' }) {
   const insets = useSafeAreaInsets();
   const t = toneOf(tone);
   return (
@@ -703,8 +705,11 @@ export function FloatingTabBar({ state, descriptors, navigation, tone = 'primary
           const focused = state.index === index;
           const color = focused ? t.on : colors.textFaint;
           const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+            const source = emitter || navigation;
+            const event = source ? source.emit({ type: 'tabPress', target: route.key, canPreventDefault: true }) : {};
+            if (focused || event.defaultPrevented) return;
+            if (navigateToTab) navigateToTab(route.key);
+            else if (navigation) navigation.navigate(route.name);
           };
           return (
             <Pressable

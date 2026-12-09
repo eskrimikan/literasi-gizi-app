@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Mascot, Sunburst } from '../components/illustrations';
+import { KartuPangan } from '../components/PartnerCards';
 import { Body, Button, Caption, Card, Medal, Screen, SectionHeader, StatTile } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { colors, fonts, palette, radius, spacing, type } from '../theme';
@@ -128,6 +129,9 @@ export default function ResultScreen() {
           </Card>
         </>
       ) : null}
+
+      {/* Integrasi: soal bonus dengan data gizi dari CekJajan (lewat aiko-int) */}
+      <KartuPangan token={session?.token} />
     </Screen>
   );
 }
