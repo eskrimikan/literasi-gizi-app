@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   energyText: { fontFamily: fonts.heading, fontSize: 16, color: colors.text, minWidth: 28, textAlign: 'right' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, marginTop: spacing.sm },
   streak: { ...glass, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-  streakLabel: { ...type.caption, color: colors.text, letterSpacing: 0, marginRight: 2 },
+  streakLabel: { ...type.caption, color: colors.text, letterSpacing: 0, marginRight: 2, paddingRight: 3, flexShrink: 0 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.border },
   dotOn: { backgroundColor: palette.danger },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
