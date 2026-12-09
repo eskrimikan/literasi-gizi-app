@@ -22,8 +22,8 @@ import {
   statusText,
 } from '../services/jeru';
 import { BACKGROUNDS, countEarned, isUnlocked, loadCosmetic, saveCosmetic, validChoice } from '../services/cosmetics';
-import { Mascot, TopicSticker } from './illustrations';
-import { FoodTable, PetBackground } from './rewardArt';
+import { Mascot } from './illustrations';
+import { FoodIcon, FoodTable, PetBackground } from './rewardArt';
 import { Button, IconButton, Pill } from './ui';
 import { colors, fonts, palette, radius, shadow, spacing, type } from '../theme';
 
@@ -31,19 +31,6 @@ import { colors, fonts, palette, radius, shadow, spacing, type } from '../theme'
 // makanan di atas meja di bawah. Nutri-Level makanan dinilai CekJajan lewat aiko-int.
 // Latar bisa diganti; latar baru terbuka setiap mendapat lencana.
 
-const STICKER = {
-  air: 'air-putih',
-  brokoli: 'sayur-buah',
-  sayur: 'sayur-buah',
-  jagung: 'sayur-buah',
-  yoghurt: 'protein',
-  kentang: 'protein',
-  ikan: 'protein',
-  nasi: 'protein',
-  soda: 'minuman-manis',
-  eskrim: 'minuman-manis',
-};
-const stickerOf = (item) => STICKER[item.id] || (isHealthy(item.nutri_level) ? 'sayur-buah' : 'jajanan');
 
 // Label melayang setelah Jeru makan: Nutri-Level baru terlihat sesudah dipilih,
 // supaya anak menebak dulu mana yang bergizi.
@@ -310,7 +297,7 @@ export default function PetView({ playerId, token, onBack, bottomInset = 0 }) {
                     accessibilityLabel={`Beri ${item.name}`}
                     style={({ pressed }) => [styles.food, pressed && styles.foodPressed]}
                   >
-                    <TopicSticker topic={stickerOf(item)} size={46} />
+                    <FoodIcon id={item.id} size={50} />
                     <Text style={styles.foodName} numberOfLines={2}>
                       {item.name}
                     </Text>

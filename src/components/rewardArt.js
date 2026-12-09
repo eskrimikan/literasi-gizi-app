@@ -378,3 +378,194 @@ export function JeruTabIcon({ size = 22, focused, color = INK }) {
     </Svg>
   );
 }
+
+// ---------- Ikon makanan di meja Jeru (16 makanan dari aiko-int) ----------
+const S = { stroke: INK, strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' };
+
+const FOOD_ART = {
+  air: (
+    <G>
+      <Rect x="25" y="9" width="14" height="6" rx="2" fill={palette.blue} {...S} />
+      <Path d="M24 15 L40 15 L42 22 L42 52 C42 55 40 57 37 57 L27 57 C24 57 22 55 22 52 L22 22 Z" fill="#CFEFFF" {...S} />
+      <Rect x="22" y="30" width="20" height="12" fill="#5CBDFF" />
+      <Path d="M22 30 L42 30 M22 42 L42 42" {...S} />
+      <Path d="M27 20 L27 26" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+    </G>
+  ),
+  brokoli: (
+    <G>
+      <Path d="M28 38 L26 56 L38 56 L36 38 Z" fill="#9BE07A" {...S} />
+      <G fill={palette.leaf} {...S}>
+        <Circle cx="22" cy="30" r="9" />
+        <Circle cx="42" cy="30" r="9" />
+        <Circle cx="32" cy="22" r="11" />
+        <Circle cx="32" cy="34" r="9" />
+      </G>
+      <Circle cx="29" cy="19" r="2.5" fill="#5FE08F" />
+    </G>
+  ),
+  yoghurt: (
+    <G>
+      <Path d="M18 20 L46 20 L42 54 C42 56 40 57 38 57 L26 57 C24 57 22 56 22 54 Z" fill="#fff" {...S} />
+      <Rect x="16" y="14" width="32" height="7" rx="3" fill={palette.blueSky} {...S} />
+      <Path d="M21 34 L43 34 L42 44 L22 44 Z" fill="#FFD1DC" />
+      <Circle cx="32" cy="39" r="3.2" fill="#FF6699" />
+    </G>
+  ),
+  kentang: (
+    <G>
+      <Path d="M14 36 C12 26 22 18 32 19 C44 20 52 27 50 37 C48 48 38 54 28 52 C19 50 15 44 14 36 Z" fill="#E1B07A" {...S} />
+      <G fill="#B9844E">
+        <Circle cx="25" cy="30" r="1.8" />
+        <Circle cx="38" cy="28" r="1.6" />
+        <Circle cx="33" cy="42" r="1.8" />
+        <Circle cx="43" cy="38" r="1.4" />
+      </G>
+      <Path d="M20 26 C22 23 25 21 28 21" stroke="#F3D3A6" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+    </G>
+  ),
+  sayur: (
+    <G>
+      <Path d="M10 32 L54 32 C54 45 45 54 32 54 C19 54 10 45 10 32 Z" fill="#fff" {...S} />
+      <Path d="M13 34 L51 34 C50 37 49 39 47 41 L17 41 C15 39 14 37 13 34 Z" fill="#CDEFC0" />
+      <Path d="M22 31 C20 24 24 18 28 20 C30 24 27 29 22 31 Z" fill={palette.leaf} {...S} />
+      <Path d="M36 31 C38 23 44 21 46 24 C45 28 41 31 36 31 Z" fill="#5FD696" {...S} />
+      <Circle cx="31" cy="29" r="3.4" fill="#FF9A3C" {...S} />
+    </G>
+  ),
+  nasi: (
+    <G>
+      <Path d="M16 34 C16 22 48 22 48 34 Z" fill="#fff" {...S} />
+      <G fill="#E9E2D3">
+        <Ellipse cx="26" cy="29" rx="2" ry="1.2" />
+        <Ellipse cx="33" cy="26" rx="2" ry="1.2" />
+        <Ellipse cx="39" cy="30" rx="2" ry="1.2" />
+      </G>
+      <Path d="M10 34 L54 34 C54 46 45 54 32 54 C19 54 10 46 10 34 Z" fill={palette.blueSky} {...S} />
+      <Path d="M16 42 Q32 48 48 42" stroke="#fff" strokeWidth="2" fill="none" opacity="0.7" />
+    </G>
+  ),
+  ikan: (
+    <G>
+      <Path d="M12 32 C18 20 38 18 46 32 C38 46 18 44 12 32 Z" fill="#7CC8FF" {...S} />
+      <Path d="M46 32 L56 23 L55 41 Z" fill="#5CBDFF" {...S} />
+      <Circle cx="21" cy="30" r="2.4" fill={INK} />
+      <Path d="M28 26 Q31 32 28 38 M34 25 Q37 32 34 39" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </G>
+  ),
+  jagung: (
+    <G>
+      <Path d="M32 8 C42 12 44 30 40 46 L24 46 C20 30 22 12 32 8 Z" fill="#FFD84D" {...S} />
+      <G stroke="#E5A300" strokeWidth="1.6">
+        <Path d="M26 18 L38 18 M24 25 L40 25 M24 32 L40 32 M25 39 L39 39" />
+        <Path d="M32 10 L32 45 M28 12 L27 45 M36 12 L37 45" />
+      </G>
+      <Path d="M24 46 C18 40 14 32 16 24 C22 30 26 38 28 48 Z" fill={palette.leaf} {...S} />
+      <Path d="M40 46 C46 40 50 32 48 24 C42 30 38 38 36 48 Z" fill="#5FD696" {...S} />
+      <Path d="M24 47 L40 47 L36 56 L28 56 Z" fill={palette.leaf} {...S} />
+    </G>
+  ),
+  soda: (
+    <G>
+      <Path d="M20 14 L44 14 L44 54 C44 56 42 57 40 57 L24 57 C22 57 20 56 20 54 Z" fill="#FF5A5F" {...S} />
+      <Rect x="21" y="10" width="22" height="5" rx="2" fill="#D9DDE6" {...S} />
+      <Path d="M20 28 Q32 22 44 28 L44 38 Q32 32 20 38 Z" fill="#fff" />
+      <Circle cx="38" cy="47" r="1.6" fill="#fff" opacity="0.8" />
+      <Circle cx="34" cy="51" r="1.2" fill="#fff" opacity="0.8" />
+    </G>
+  ),
+  keripik: (
+    <G>
+      <Path d="M16 12 L48 12 L46 20 L48 52 L16 52 L18 20 Z" fill={palette.sun} {...S} />
+      <Path d="M17 20 L47 20 M17 46 L47 46" {...S} />
+      <Path d="M24 38 C24 30 32 26 38 30 C40 35 34 40 24 38 Z" fill="#FFB020" {...S} />
+      <Path d="M30 28 C32 25 37 25 38 27" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </G>
+  ),
+  biskuit: (
+    <G>
+      <Circle cx="32" cy="34" r="20" fill="#C8834A" {...S} />
+      <Circle cx="32" cy="34" r="15" fill="none" stroke="#E0A46E" strokeWidth="2" strokeDasharray="3 4" />
+      <G fill="#5A3417">
+        <Circle cx="25" cy="28" r="2.6" />
+        <Circle cx="38" cy="27" r="2.2" />
+        <Circle cx="34" cy="38" r="2.6" />
+        <Circle cx="24" cy="40" r="2" />
+        <Circle cx="42" cy="38" r="1.8" />
+      </G>
+    </G>
+  ),
+  permen: (
+    <G>
+      <Path d="M8 22 L20 28 L20 38 L8 44 Z" fill="#FFB3C7" {...S} />
+      <Path d="M56 22 L44 28 L44 38 L56 44 Z" fill="#FFB3C7" {...S} />
+      <Ellipse cx="32" cy="33" rx="14" ry="11" fill="#FF6699" {...S} />
+      <Path d="M24 26 Q32 34 26 41 M32 23 Q40 32 34 43" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    </G>
+  ),
+  mi: (
+    <G>
+      <Path d="M18 30 Q22 22 26 30 Q30 38 34 30 Q38 22 42 30 Q44 34 46 30" stroke="#FFD84D" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <Path d="M44 30 L52 10 M40 30 L46 10" stroke="#B06F3C" strokeWidth="2.6" strokeLinecap="round" />
+      <Path d="M10 32 L54 32 C54 45 45 54 32 54 C19 54 10 45 10 32 Z" fill="#FF6B6B" {...S} />
+      <Path d="M18 40 L46 40" stroke="#fff" strokeWidth="2.4" strokeDasharray="4 4" />
+    </G>
+  ),
+  donat: (
+    <G>
+      <Circle cx="32" cy="33" r="20" fill="#E8A96A" {...S} />
+      <Path d="M14 30 C16 18 28 13 38 15 C48 18 52 26 50 34 C46 38 42 34 38 37 C34 40 30 35 26 38 C22 40 16 36 14 30 Z" fill="#FF8FB1" {...S} />
+      <Circle cx="32" cy="33" r="6.5" fill="#FFF3C7" {...S} />
+      <G stroke="#fff" strokeWidth="2.2" strokeLinecap="round">
+        <Path d="M22 24 L25 23" />
+        <Path d="M40 22 L42 25" />
+        <Path d="M44 30 L46 31" />
+      </G>
+      <G stroke="#5CBDFF" strokeWidth="2.2" strokeLinecap="round">
+        <Path d="M30 20 L33 19" />
+        <Path d="M20 31 L22 33" />
+      </G>
+    </G>
+  ),
+  eskrim: (
+    <G>
+      <Path d="M22 32 L42 32 L32 58 Z" fill="#E8B27E" {...S} />
+      <Path d="M25 38 L39 38 M28 45 L36 45" stroke="#C9814A" strokeWidth="1.8" />
+      <Circle cx="32" cy="24" r="12" fill="#8B5A3C" {...S} />
+      <Path d="M20 28 C22 34 42 34 44 28" fill="#8B5A3C" {...S} />
+      <Circle cx="28" cy="20" r="2.4" fill="#B57B57" />
+      <Circle cx="35" cy="8" r="3.4" fill="#FF5A5F" {...S} />
+    </G>
+  ),
+  sosis: (
+    <G>
+      <Path d="M32 46 L32 58" stroke="#B06F3C" strokeWidth="3" strokeLinecap="round" />
+      <Rect x="22" y="10" width="20" height="38" rx="10" fill="#D9603B" {...S} />
+      <Path d="M27 18 L37 22 M27 26 L37 30 M27 34 L37 38" stroke="#A9432A" strokeWidth="2" strokeLinecap="round" />
+      <Path d="M27 14 C29 12 32 12 34 13" stroke="#F09A7A" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    </G>
+  ),
+};
+
+const FOOD_TINT = {
+  air: '#E1F2FF', brokoli: '#DCF5E6', yoghurt: '#FFE3EC', kentang: '#FFF3C7', sayur: '#DCF5E6', nasi: '#E1F2FF',
+  ikan: '#E1F2FF', jagung: '#FFF3C7', soda: '#FFE3E4', keripik: '#FFF3C7', biskuit: '#FFE9D6', permen: '#FFE3EC',
+  mi: '#FFE3E4', donat: '#FFE3EC', eskrim: '#FFE9D6', sosis: '#FFE9D6',
+};
+
+// Ikon satu makanan dalam bingkai stiker. id yang tidak dikenal memakai piring kosong.
+export function FoodIcon({ id, size = 48 }) {
+  const art = FOOD_ART[id] || (
+    <G>
+      <Circle cx="32" cy="34" r="20" fill="#fff" {...S} />
+      <Circle cx="32" cy="34" r="12" fill="none" stroke="#E0D1BA" strokeWidth="2" />
+    </G>
+  );
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64">
+      <Rect x="3" y="5" width="58" height="58" rx="16" fill={INK} opacity="0.1" />
+      <Rect x="2" y="2" width="58" height="58" rx="16" fill={FOOD_TINT[id] || '#FFF9EF'} />
+      {art}
+    </Svg>
+  );
+}
