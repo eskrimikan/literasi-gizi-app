@@ -170,6 +170,8 @@ export const PartnerApi = {
   health: () => intGet('/int/health', null),
   // Kartu soal "minuman mana yang gulanya paling sedikit?", dinilai oleh CekJajan.
   quizCards: (token) => intGet('/int/quiz-cards', token),
+  // Pilihan makanan untuk mini-game Jeru, Nutri-Level dinilai oleh CekJajan.
+  foodChoices: (token) => intGet('/int/food-choices', token),
   // Artikel gizi dan tumbuh kembang dari JejakTumbuh untuk orang tua.
   reading: (token, topic = '', limit = 3) =>
     intGet(`/int/reading?topic=${encodeURIComponent(topic)}&limit=${limit}`, token),

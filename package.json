@@ -23,8 +23,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
     "test:coverage": "jest --coverage --verbose"
@@ -41,6 +41,8 @@
     "preset": "jest-expo",
     "collectCoverageFrom": [
       "src/services/ApiService.js",
+      "src/services/jeru.js",
+      "src/services/cosmetics.js",
       "src/utils/validation.js",
       "src/hooks/**/*.js"
     ]

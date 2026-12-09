@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Mascot, Sunburst } from '../components/illustrations';
 import { KartuPangan } from '../components/PartnerCards';
+import { BadgeRewardModal, JeruNotice, useFeedGate } from '../components/JeruGate';
 import { Body, Button, Caption, Card, Medal, Screen, SectionHeader, StatTile } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { colors, fonts, palette, radius, spacing, type } from '../theme';
@@ -29,6 +31,9 @@ function Stars({ count }) {
 export default function ResultScreen() {
   const { result: raw, playerId, moduleId } = useLocalSearchParams();
   const { session } = useAuth();
+  // Kunci unik per kunjungan layar hasil, supaya energi Jeru berkurang tepat sekali per kuis.
+  const [quizKey] = useState(() => `${moduleId}-${Date.now()}`);
+  const [checkEnergy, feedModal] = useFeedGate(playerId);
   let result = null;
   try {
     result = JSON.parse(raw);
@@ -38,7 +43,7 @@ export default function ResultScreen() {
 
   // Tumpukan layar: ... -> Jalur/Belajar -> Materi -> Hasil. Kembali 2 langkah ke jalur.
   const backToPath = () => router.dismiss(2);
-  const retry = () => router.replace({ pathname: '/kuis/[moduleId]', params: { moduleId, playerId } });
+  const retry = () => checkEnergy(() => router.replace({ pathname: '/kuis/[moduleId]', params: { moduleId, playerId } }));
   const hideHeader = <Stack.Screen options={{ headerShown: false }} />;
 
   if (!result) {
@@ -85,11 +90,16 @@ export default function ResultScreen() {
   return (
     <Screen edges={['bottom']} header={header} footer={footer} topColor={passed ? palette.sun : palette.jeruSoft}>
       {hideHeader}
+      {feedModal}
+      <BadgeRewardModal playerId={playerId} newBadges={result.newBadges} />
       <View style={styles.stats}>
         <StatTile icon="ribbon" tone={passed ? 'success' : 'mascot'} value={result.score} label="Skor" style={styles.tiltA} />
         <StatTile icon="star" tone="reward" value={`+${result.pointsEarned}`} label="Poin" style={styles.tiltB} />
         <StatTile icon="rocket" tone="primary" value={result.level} label="Level" />
       </View>
+
+      {/* Energi Jeru berkurang setiap selesai kuis; beri makan sekarang atau nanti */}
+      <JeruNotice playerId={playerId} quizKey={quizKey} />
 
       {result.unlockedModuleId ? (
         <Card variant="tinted" tone="success" style={styles.row}>
@@ -129,6 +139,7 @@ export default function ResultScreen() {
           </Card>
         </>
       ) : null}
+
 
       {/* Integrasi: soal bonus dengan data gizi dari CekJajan (lewat aiko-int) */}
       <KartuPangan token={session?.token} />

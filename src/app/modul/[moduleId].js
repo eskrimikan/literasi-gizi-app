@@ -7,6 +7,7 @@ import { Mascot, Sparkle, TopicSticker } from '../../components/illustrations';
 import { Button, Caption, Card, ErrorState, Layered, Loading, Pill, Screen, SpeechBubble } from '../../components/ui';
 import { colors, fonts, radius, spacing, topicTone, type } from '../../theme';
 import { friendlyError, topicLabel } from '../../utils/labels';
+import { useFeedGate } from '../../components/JeruGate';
 
 const TOPIC_TONE_NAME = {
   jajanan: 'reward',
@@ -58,10 +59,14 @@ export default function ModuleScreen() {
     load();
   }, [load]);
 
+  // Kuis hanya bisa dimulai kalau Jeru punya cukup energi.
+  const [checkEnergy, feedModal] = useFeedGate(playerId);
+
   if (!module && !error) return <Loading label="Membuka materi..." />;
 
   const tone = topicTone(module ? module.topic : 'jajanan');
-  const startQuiz = () => router.push({ pathname: '/kuis/[moduleId]', params: { moduleId, playerId } });
+  const startQuiz = () =>
+    checkEnergy(() => router.push({ pathname: '/kuis/[moduleId]', params: { moduleId, playerId } }));
 
   return (
     <Screen
@@ -69,6 +74,7 @@ export default function ModuleScreen() {
       padded={false}
       footer={module ? <Button title="Mulai kuis" variant="reward" size="lg" iconRight="arrow-forward" onPress={startQuiz} /> : null}
     >
+      {feedModal}
       <Stack.Screen options={{ title: 'Materi', headerStyle: { backgroundColor: module ? tone.soft : colors.background } }} />
       {error ? (
         <View style={styles.pad}>

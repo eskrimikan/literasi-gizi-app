@@ -64,3 +64,11 @@ test('health tidak mengirim token', async () => {
   expect(r.status).toBe('ok');
   expect(global.fetch.mock.calls[0][1].headers.Authorization).toBeUndefined();
 });
+
+test('foodChoices memanggil endpoint makanan Jeru dengan token', async () => {
+  global.fetch = jest.fn().mockResolvedValue(okResponse({ items: [{ id: 'air', nutri_level: 'A' }] }));
+  const r = await PartnerApi.foodChoices('tok');
+  expect(r.ok).toBe(true);
+  expect(global.fetch.mock.calls[0][0]).toContain('/int/food-choices');
+  expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer tok');
+});

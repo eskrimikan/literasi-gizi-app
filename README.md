@@ -75,6 +75,9 @@ pengguna dan PIN yang dibuat orang tuanya.
 | Kuis adaptif dengan penjelasan jawaban | Orang tua, anak | `POST /quizzes/{moduleId}/start`, `POST /quizzes/{sessionId}/answer` |
 | Hasil kuis: skor, poin, level, modul terbuka, misi | Orang tua, anak | hasil dari endpoint answer |
 | Hasil kuis: tantangan kartu pangan (data gizi dari CekJajan) | Orang tua, anak | aiko-int `GET /int/quiz-cards` |
+| Tab Jeru: ruang peliharaan Jeru, beri makan (Nutri-Level dari CekJajan), ganti latar | Anak (orang tua lewat hasil kuis) | aiko-int `GET /int/food-choices`, `GET /players/{id}/badges`, `/progress` |
+| Popup energi sebelum kuis dan popup hadiah lencana | Orang tua, anak | data Jeru di HP, `GET /players/{id}/badges` |
+| Tab Aku: koleksi avatar dari lencana | Anak | `GET /players/{id}/badges` |
 | Tab Progres: level, misi harian (centang oleh orang tua), penguasaan topik, lencana | Orang tua | `GET /players/{id}/progress`, `/badges`, `/missions`, `POST /missions/{id}/check` |
 | Tab Progres: bacaan untuk orang tua (artikel dari JejakTumbuh) | Orang tua | aiko-int `GET /int/reading` |
 | Tab Akun: profil dan status layanan (termasuk status aiko-int) | Orang tua | data sesi, aiko-int `GET /int/health` |
@@ -83,7 +86,7 @@ pengguna dan PIN yang dibuat orang tuanya.
 | Tab Aku | Anak | data sesi |
 
 Navigasi memakai stack (login, materi, kuis, hasil) dan tab (Anak, Progres, Akun untuk orang
-tua; Peta, Lencana, Aku untuk anak). Halaman untuk orang tua dan anak dilindungi
+tua; Peta, Jeru, Lencana, Aku untuk anak). Halaman untuk orang tua dan anak dilindungi
 dengan `Stack.Protected`, jadi anak tidak bisa membuka halaman milik orang tua.
 
 Token login disimpan terenkripsi di HP dengan `expo-secure-store`. Kalau token kedaluwarsa
@@ -106,10 +109,12 @@ src/
   services/
     ApiService.js         semua pemanggilan API (LiterasiGizi dan aiko-int)
     config.js             alamat API inti dan aiko-int
+    jeru.js               aturan energi, makan, dan sakit Jeru
+    cosmetics.js          avatar dan latar yang terbuka dari lencana
     storage.js            penyimpanan token
   context/AuthContext.js  sesi login orang tua dan anak
   hooks/usePartner.js     status kartu mitra (memuat, ok, kosong, mitra mati)
-  components/             komponen UI, jalur belajar, progres, kartu mitra (PartnerCards.js)
+  components/             komponen UI, jalur belajar, progres, kartu mitra (PartnerCards.js), ruang Jeru (PetView.js, JeruGate.js, AvatarPicker.js, rewardArt.js)
   utils/                  validasi form, label, dialog
 __tests__/                tes Jest (ApiService, PartnerApi, usePartner, validasi form)
 ```
@@ -133,6 +138,7 @@ App LiterasiGizi --(token login)--> aiko-int (VM) --> CekJajan     (penilaian gi
 |---|---|---|
 | `PartnerApi.quizCards()` | `GET /int/quiz-cards` | Tantangan kartu pangan di layar hasil kuis |
 | `PartnerApi.reading(token, topic, limit)` | `GET /int/reading?topic=&limit=` | Bacaan untuk orang tua di tab Progres |
+| `PartnerApi.foodChoices()` | `GET /int/food-choices` | Makanan di ruang Jeru |
 | `PartnerApi.health()` | `GET /int/health` | Status layanan di tab Akun |
 
 Aplikasi hanya memanggil aiko-int dengan token login LiterasiGizi, jadi tidak ada API key
@@ -143,6 +149,33 @@ kelompok lain yang tersimpan di dalam aplikasi. Alamat aiko-int diatur lewat
 menampilkan pesan "Layanan mitra sedang tidak tersedia" dan tombol coba lagi, sementara
 bagian aplikasi lain tetap berjalan. Kalau token ditolak (401), pengguna otomatis keluar.
 
+## Ruang Jeru (gamifikasi)
+
+Gamifikasi dari makalah: maskot Jeru adalah peliharaan yang ikut belajar bersama anak.
+
+- **Tab Jeru** (mode anak) berisi ruang Jeru: Jeru di tengah, level dan energi di atas,
+  dan empat makanan di atas meja di bawah. Orang tua membukanya dari layar hasil kuis.
+- **Energi:** setiap selesai satu kuis (lulus atau tidak), energi Jeru berkurang 40. Di layar
+  hasil muncul ajakan memberi makan, yang boleh dilewati dengan "Nanti".
+- **Gerbang kuis:** kuis butuh energi minimal 60 (tiga makanan bergizi dari energi kosong).
+  Kalau energi kurang atau Jeru sedang sakit, kuis berikutnya tidak bisa dimulai dan muncul
+  popup untuk memberi makan atau merawat Jeru. Batas 60 ditandai garis di bar energi.
+- **Makanan:** 16 jenis (8 bergizi, 8 kurang bergizi), empat tampil acak di meja dan diganti
+  setiap Jeru makan. Nutri-Level tiap makanan dinilai CekJajan lewat aiko-int. Level sengaja
+  tidak ditulis di kartu, supaya anak menebak dulu; levelnya baru muncul melayang setelah
+  makanan diberikan. A/B bergizi
+  (+20 energi), C/D kurang bergizi (+10 energi). C/D dua kali berturut-turut belum berefek,
+  yang ketiga membuat Jeru sakit. Jeru sembuh setelah dua makanan bergizi.
+- **Hadiah lencana:** setiap lencana baru memunculkan popup dan membuka satu avatar profil
+  (tab Aku) dan satu latar ruang Jeru: polos, titik, plus, pola makanan, langit, pelangi,
+  taman, pantai, sampai rumah Jeru di lencana kedelapan.
+- Status Jeru, avatar, latar, dan penilaian CekJajan terakhir disimpan di HP per profil anak,
+  jadi ruang Jeru tetap bisa dipakai saat offline.
+
+Logika ada di `src/services/jeru.js` dan `src/services/cosmetics.js` (fungsi murni, diuji di
+`__tests__/`). Tampilan ada di `src/components/PetView.js`, `JeruGate.js`, `AvatarPicker.js`,
+dan ilustrasinya di `rewardArt.js`.
+
 ## Pengujian
 
 ```bash
@@ -151,8 +184,8 @@ npm run test:coverage    # tes dengan laporan coverage
 ```
 
 Tes ada di folder `__tests__/`: pemanggilan API inti, `PartnerApi` (sukses, 401, server
-error, jaringan putus, encoding URL), status kartu mitra, dan validasi form (email,
-password, nama pengguna, PIN, profil anak). Hasil terakhir disimpan di
+error, jaringan putus, encoding URL), status kartu mitra, aturan Jeru, hadiah lencana, dan
+validasi form (email, password, nama pengguna, PIN, profil anak). Hasil terakhir disimpan di
 `bukti/jest-output.txt`.
 
 ## Batasan

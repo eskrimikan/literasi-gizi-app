@@ -81,6 +81,7 @@ function RootNavigator() {
         <Stack.Screen name="jalur/[playerId]" options={{ title: 'Jalur Belajar' }} />
         <Stack.Screen name="modul/[moduleId]" options={{ title: 'Materi' }} />
         <Stack.Screen name="kuis/[moduleId]" options={{ title: 'Kuis', gestureEnabled: false }} />
+        <Stack.Screen name="pet/[playerId]" options={{ headerShown: false }} />
         <Stack.Screen name="hasil" options={{ title: 'Hasil Kuis', headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
       </Stack.Protected>
     </Stack>

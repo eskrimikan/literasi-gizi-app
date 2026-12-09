@@ -11,7 +11,7 @@ const STROKE = 3;
 // -----------------------------------------------------------------------------
 // Jeru: jeruk yang wajahnya seperti irisan jeruk, dibingkai kulitnya sendiri.
 // Ciri khas: wajah berpola ruas jeruk, ikal kulit di kepala, daun miring,
-// syal petualang biru, dan sepatu biru. mood: happy | wow | think | sad | party | wave
+// syal petualang biru, dan sepatu biru. mood: happy | wow | think | sad | party | wave | hungry | sick
 // peek: hanya kepala dan tangan, untuk "mengintip" dari balik kartu.
 // -----------------------------------------------------------------------------
 const FACE = { cx: 60, cy: 80, rx: 32, ry: 27 };
@@ -85,6 +85,24 @@ const EYES = {
       <Path d="M65 77 Q71 70 77 77" stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" />
     </G>
   ),
+  hungry: (
+    <G>
+      <Ellipse cx="49" cy="75" rx="5" ry="6.2" fill={INK} />
+      <Ellipse cx="71" cy="75" rx="5" ry="6.2" fill={INK} />
+      <Circle cx="50.4" cy="71.8" r="2.2" fill="#fff" />
+      <Circle cx="72.4" cy="71.8" r="2.2" fill="#fff" />
+      <Path d="M42 66 Q48 63 54 66" stroke={INK} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <Path d="M66 66 Q72 63 78 66" stroke={INK} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    </G>
+  ),
+  sick: (
+    <G>
+      <Path d="M43 76 Q49 80 55 76" stroke={INK} strokeWidth="3.2" fill="none" strokeLinecap="round" />
+      <Path d="M65 76 Q71 80 77 76" stroke={INK} strokeWidth="3.2" fill="none" strokeLinecap="round" />
+      <Path d="M42 69 L53 72" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+      <Path d="M78 69 L67 72" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+    </G>
+  ),
 };
 
 const MOUTHS = {
@@ -93,6 +111,13 @@ const MOUTHS = {
   wow: <Ellipse cx="60" cy="91" rx="5" ry="6" fill={INK} />,
   think: <Path d="M54 91 Q57 88 60 91 Q63 94 66 91" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />,
   sad: <Path d="M53 94 Q60 88 67 94" stroke={INK} strokeWidth="3.2" fill="none" strokeLinecap="round" />,
+  hungry: (
+    <G>
+      <Ellipse cx="60" cy="91" rx="6" ry="5" fill={INK} />
+      <Path d="M64 95 Q66 101 64.5 103 Q62.5 101 64 95 Z" fill="#8FD3FF" stroke={INK} strokeWidth="1.2" />
+    </G>
+  ),
+  sick: <Path d="M51 92 Q54.5 89 58 92 Q61.5 95 65 92 Q67 90.5 69 92" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />,
   party: (
     <G>
       <Path d="M50 86 Q60 102 70 86 Z" fill={INK} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
@@ -152,6 +177,7 @@ function JeruHead({ mood }) {
       <SegmentRing />
       <Ellipse cx="39" cy="88" rx="6" ry="3.8" fill={palette.berry} opacity="0.5" />
       <Ellipse cx="81" cy="88" rx="6" ry="3.8" fill={palette.berry} opacity="0.5" />
+      {mood === 'sick' ? <Ellipse cx={FACE.cx} cy={FACE.cy} rx={FACE.rx - 4} ry={FACE.ry - 4} fill="#B9E3A0" opacity="0.55" /> : null}
       {EYES[mood] || EYES.happy}
     </G>
   );
@@ -210,6 +236,21 @@ export function Mascot({ size = 120, mood = 'happy', peek = false }) {
       <Path d="M30 106 Q45 113 60 113" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.45" fill="none" />
       <Arms mood={mood} />
       {MOUTHS[mood] || MOUTHS.happy}
+      {mood === 'sick' ? (
+        <G>
+          <Path d="M88 52 Q92 59 88 62 Q84 59 88 52 Z" fill="#8FD3FF" stroke={INK} strokeWidth="1.8" />
+          <G transform="rotate(-28 68 93)">
+            <Rect x="66" y="92" width="26" height="5" rx="2.5" fill="#fff" stroke={INK} strokeWidth="1.8" />
+            <Circle cx="92" cy="94.5" r="3.6" fill={palette.danger} stroke={INK} strokeWidth="1.8" />
+          </G>
+        </G>
+      ) : null}
+      {mood === 'hungry' ? (
+        <G stroke={INK} strokeWidth="2.2" strokeLinecap="round" fill="none">
+          <Path d="M6 66 Q10 62 6 58 Q2 54 6 50" />
+          <Path d="M114 66 Q110 62 114 58 Q118 54 114 50" />
+        </G>
+      ) : null}
     </Svg>
   );
 }
