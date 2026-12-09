@@ -16,7 +16,7 @@ const BADGE_TONES = {
   water_hero: 'info',
   sugar_detective: 'accent',
   veggie_star: 'success',
-  level_5: 'primary',
+  level_3: 'primary',
   all_modules: 'reward',
 };
 

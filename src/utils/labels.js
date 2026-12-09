@@ -22,7 +22,7 @@ export const BADGE_ICONS = {
   water_hero: 'water',
   sugar_detective: 'search',
   veggie_star: 'leaf',
-  level_5: 'trophy',
+  level_3: 'trophy',
   all_modules: 'ribbon',
 };
 
@@ -33,7 +33,7 @@ export const BADGE_NAMES = {
   water_hero: 'Pahlawan Air',
   sugar_detective: 'Detektif Gula',
   veggie_star: 'Bintang Sayur',
-  level_5: 'Petualang Level 5',
+  level_3: 'Petualang Level 3',
   all_modules: 'Juara Literasi Gizi',
 };
 
