@@ -32,6 +32,17 @@
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFF8EE"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e5a8538c-ed7c-43aa-b94c-4da99c0db6d4"
+      }
+    },
+    "owner": "eskrimikan"
   }
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { PartnerApi } from '../services/ApiService';
 import { usePartner } from '../hooks/usePartner';
-import { Button, Caption, Card, IconBadge, Layered, Pill, SectionHeader } from './ui';
+import { Button, Caption, Card, IconBadge, IconButton, Layered, Pill, SectionHeader } from './ui';
 import { colors, palette, radius, spacing, type } from '../theme';
 
 // Kartu dari layanan mitra (lewat aiko-int).
@@ -135,12 +136,73 @@ export function KartuPangan({ token }) {
   );
 }
 
+// Isi lengkap satu artikel JejakTumbuh beserta sumber rujukannya.
+function ArtikelModal({ article, onClose }) {
+  const paragraphs = article
+    ? String(article.content || article.summary || '')
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : [];
+  const refs = (article && article.references) || [];
+  return (
+    <Modal visible={Boolean(article)} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={styles.modal} edges={['top', 'bottom']}>
+        <View style={styles.modalBar}>
+          <Caption color={colors.textMuted}>Bacaan dari JejakTumbuh</Caption>
+          <IconButton icon="close" onPress={onClose} accessibilityLabel="Tutup artikel" />
+        </View>
+        {article ? (
+          <ScrollView contentContainerStyle={styles.modalContent}>
+            {article.category_label || article.category ? (
+              <Pill label={article.category_label || article.category} tone="info" style={styles.category} />
+            ) : null}
+            <Text style={styles.modalTitle}>{article.title}</Text>
+            {paragraphs.map((p, i) => (
+              <Text key={i} style={styles.paragraph}>
+                {p}
+              </Text>
+            ))}
+
+            {refs.length > 0 ? (
+              <Card variant="flat" style={styles.refs}>
+                <Text style={styles.refHead}>Sumber</Text>
+                {refs.map((ref, i) =>
+                  ref.url ? (
+                    <Pressable key={i} onPress={() => Linking.openURL(ref.url)} hitSlop={6} style={styles.refRow}>
+                      <Ionicons name="open-outline" size={15} color={colors.primaryDark} style={styles.refIcon} />
+                      <Text style={[styles.refText, styles.link]}>{ref.text}</Text>
+                    </Pressable>
+                  ) : (
+                    <View key={i} style={styles.refRow}>
+                      <Ionicons name="document-text-outline" size={15} color={colors.textMuted} style={styles.refIcon} />
+                      <Text style={styles.refText}>{ref.text}</Text>
+                    </View>
+                  )
+                )}
+              </Card>
+            ) : null}
+
+            <Text style={styles.disclaimer}>
+              Informasi umum dari JejakTumbuh, bukan pengganti saran tenaga kesehatan.
+            </Text>
+          </ScrollView>
+        ) : null}
+        <View style={styles.modalFooter}>
+          <Button title="Tutup" variant="secondary" onPress={onClose} />
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
 export function BacaanPendamping({ token, topic = 'gizi', limit = 3 }) {
   const [state, reload] = usePartner(
     () => PartnerApi.reading(token, topic, limit),
     (r) => !r.articles || r.articles.length === 0,
     [token, topic, limit]
   );
+  const [open, setOpen] = useState(null);
 
   const header = <SectionHeader title="Bacaan untuk orang tua" icon="book" iconTone="info" />;
 
@@ -164,19 +226,29 @@ export function BacaanPendamping({ token, topic = 'gizi', limit = 3 }) {
     <>
       {header}
       {state.data.articles.map((article, i) => (
-        <Card key={`${article.title}-${i}`} style={styles.article} tilt={i % 2 ? 0.8 : -0.8}>
-          {article.category ? <Pill label={article.category} tone="info" style={styles.category} /> : null}
-          <Text style={styles.articleTitle}>{article.title}</Text>
-          {article.summary ? <Text style={styles.body}>{article.summary}</Text> : null}
-          {article.url ? (
-            <Pressable onPress={() => Linking.openURL(article.url)} hitSlop={8} style={styles.linkRow}>
-              <Text style={styles.link}>Buka artikel</Text>
-              <Ionicons name="open-outline" size={15} color={colors.primaryDark} />
-            </Pressable>
+        <Card
+          key={article.id || `${article.title}-${i}`}
+          style={styles.article}
+          tilt={i % 2 ? 0.8 : -0.8}
+          onPress={() => setOpen(article)}
+        >
+          {article.category_label || article.category ? (
+            <Pill label={article.category_label || article.category} tone="info" style={styles.category} />
           ) : null}
+          <Text style={styles.articleTitle}>{article.title}</Text>
+          {article.summary ? (
+            <Text style={styles.body} numberOfLines={3}>
+              {article.summary}
+            </Text>
+          ) : null}
+          <View style={styles.linkRow}>
+            <Text style={styles.link}>Baca selengkapnya</Text>
+            <Ionicons name="chevron-forward" size={15} color={colors.primaryDark} />
+          </View>
         </Card>
       ))}
       <Text style={styles.credit}>{state.data.credit}</Text>
+      <ArtikelModal article={open} onClose={() => setOpen(null)} />
     </>
   );
 }
@@ -219,4 +291,22 @@ const styles = StyleSheet.create({
   articleTitle: { ...type.h3, color: colors.text },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.sm },
   link: { ...type.smallStrong, color: colors.primaryDark },
+  modal: { flex: 1, backgroundColor: colors.background },
+  modalBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md + 4,
+    paddingVertical: spacing.sm,
+  },
+  modalContent: { paddingHorizontal: spacing.md + 4, paddingBottom: spacing.xl },
+  modalTitle: { ...type.h1, color: colors.text, marginBottom: spacing.sm },
+  paragraph: { ...type.body, color: colors.text, marginBottom: spacing.sm + 4 },
+  refs: { marginTop: spacing.sm },
+  refHead: { ...type.h3, color: colors.text, marginBottom: spacing.xs },
+  refRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.xs + 2 },
+  refIcon: { marginTop: 3, marginRight: 6 },
+  refText: { ...type.small, color: colors.text, flex: 1 },
+  disclaimer: { ...type.small, color: colors.textMuted, marginTop: spacing.md },
+  modalFooter: { paddingHorizontal: spacing.md + 4, paddingTop: spacing.sm, paddingBottom: spacing.sm },
 });
