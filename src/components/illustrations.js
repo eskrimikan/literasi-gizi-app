@@ -564,7 +564,9 @@ export function PatternBg({ type = 'dots', color = '#fff', opacity = 0.18, gap =
     <Svg width="100%" height="100%" style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none">
       <Defs>
         <Pattern id={id} x="0" y="0" width={gap} height={gap} patternUnits="userSpaceOnUse">
-          {type === 'plus' ? (
+          {type === 'grid' ? (
+            <Path d={`M0 0 L${gap} 0 M0 0 L0 ${gap}`} stroke={color} strokeWidth="1.5" />
+          ) : type === 'plus' ? (
             <Path d={`M${gap / 2} ${gap / 2 - 4} L${gap / 2} ${gap / 2 + 4} M${gap / 2 - 4} ${gap / 2} L${gap / 2 + 4} ${gap / 2}`} stroke={color} strokeWidth="2.2" strokeLinecap="round" />
           ) : (
             <G>

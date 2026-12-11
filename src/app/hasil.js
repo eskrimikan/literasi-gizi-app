@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { colors, fonts, palette, radius, spacing, type } from '../theme';
 import { BADGE_ICONS, BADGE_NAMES } from '../utils/labels';
 import { starsFor } from '../utils/stars';
+import { storyFinishedBy } from '../data/stories';
 
 function Stars({ count }) {
   return (
@@ -58,6 +59,9 @@ export default function ResultScreen() {
   }
 
   const passed = result.passed;
+  // Lulus di bab terakhir sebuah cerita: cerita tamat, tawarkan kartu kenangannya.
+  const finishedStory = passed ? storyFinishedBy(moduleId) : null;
+  const openMemory = () => router.replace({ pathname: '/kenangan/[storyId]', params: { storyId: finishedStory.id, playerId } });
   const stars = passed ? starsFor(result.score) : 0;
 
   const header = (
@@ -78,12 +82,13 @@ export default function ResultScreen() {
   const footer = (
     <View>
       {!passed ? <Button title="Ulangi kuis" variant="reward" icon="refresh" onPress={retry} /> : null}
+      {finishedStory ? <Button title="Lihat kenangan cerita" variant="reward" icon="images" onPress={openMemory} /> : null}
       <Button
         title="Kembali ke peta"
-        variant={passed ? 'primary' : 'secondary'}
+        variant={passed && !finishedStory ? 'primary' : 'secondary'}
         icon="map"
         onPress={backToPath}
-        style={!passed && styles.gapSm}
+        style={(!passed || finishedStory) && styles.gapSm}
       />
     </View>
   );

@@ -79,6 +79,7 @@ function RootNavigator() {
       {/* Dipakai orang tua dan anak */}
       <Stack.Protected guard={Boolean(session)}>
         <Stack.Screen name="jalur/[playerId]" options={{ title: 'Jalur Belajar' }} />
+        <Stack.Screen name="kenangan/[storyId]" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="modul/[moduleId]" options={{ title: 'Materi' }} />
         <Stack.Screen name="kuis/[moduleId]" options={{ title: 'Kuis', gestureEnabled: false }} />
         <Stack.Screen name="pet/[playerId]" options={{ headerShown: false }} />
