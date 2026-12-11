@@ -9,6 +9,7 @@ import { Body, Button, Caption, Card, Medal, Screen, SectionHeader, StatTile } f
 import { useAuth } from '../context/AuthContext';
 import { colors, fonts, palette, radius, spacing, type } from '../theme';
 import { BADGE_ICONS, BADGE_NAMES } from '../utils/labels';
+import { starsFor } from '../utils/stars';
 
 function Stars({ count }) {
   return (
@@ -57,7 +58,7 @@ export default function ResultScreen() {
   }
 
   const passed = result.passed;
-  const stars = !passed ? 0 : result.score >= 90 ? 3 : result.score >= 75 ? 2 : 1;
+  const stars = passed ? starsFor(result.score) : 0;
 
   const header = (
     <View style={[styles.hero, { backgroundColor: passed ? palette.sun : palette.jeruSoft }]}>

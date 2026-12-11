@@ -6,6 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LearningApi } from '../services/ApiService';
 import { colors, fonts, palette, radius, shadow, spacing, tones, topicTone, type } from '../theme';
 import { friendlyError, topicLabel } from '../utils/labels';
+import { starsFor } from '../utils/stars';
 import { Bush, Flower, Mascot, TopicSticker, Tree, Trophy } from './illustrations';
 import { Button, Caption, Card, EmptyState, ErrorState, Layered, Loading, Pill, Screen, SegmentBar } from './ui';
 
@@ -61,8 +62,8 @@ export function QuestCard({ modules, recommendedId, playerId }) {
           <View style={styles.questRow}>
             <Trophy size={64} />
             <View style={styles.questInfo}>
-              <Text style={styles.questTitle}>Semua modul tamat!</Text>
-              <Text style={styles.questMeta}>Kamu boleh mengulang modul mana saja.</Text>
+              <Text style={styles.questTitle}>Petualangan ini tamat!</Text>
+              <Text style={styles.questMeta}>Petualangan baru segera hadir. Sambil menunggu, ulangi modul untuk mengumpulkan 3 bintang.</Text>
             </View>
           </View>
         ) : (
@@ -129,6 +130,22 @@ function PulseRing({ color }) {
   );
 }
 
+function NodeStars({ count }) {
+  return (
+    <View style={styles.nodeStars} pointerEvents="none">
+      {[0, 1, 2].map((i) => (
+        <Ionicons
+          key={i}
+          name="star"
+          size={i === 1 ? 24 : 20}
+          color={i < count ? palette.jeru : 'rgba(29,43,79,0.18)'}
+          style={i === 1 ? styles.nodeStarMid : null}
+        />
+      ))}
+    </View>
+  );
+}
+
 function ModuleNode({ module, x, y, recommended, onPress, side }) {
   const locked = module.status === 'terkunci';
   const done = module.status === 'selesai';
@@ -146,12 +163,13 @@ function ModuleNode({ module, x, y, recommended, onPress, side }) {
         onPress={onPress}
         disabled={locked}
         accessibilityRole="button"
-        accessibilityLabel={`${module.title}, ${locked ? 'terkunci' : done ? 'selesai' : 'siap dipelajari'}`}
+        accessibilityLabel={`${module.title}, ${locked ? 'terkunci' : done ? `selesai, ${starsFor(module.best_score)} bintang` : 'siap dipelajari'}`}
         style={({ pressed }) => [styles.nodeTouch, pressed && !locked && { transform: [{ translateY: 3 }] }]}
       >
         {({ pressed }) => (
           <>
             {current ? <PulseRing color={t.main} /> : null}
+            {done ? <NodeStars count={starsFor(module.best_score)} /> : null}
             <View
               style={[
                 styles.node,
@@ -197,7 +215,7 @@ export function PathMap({ modules, recommendedId, playerId }) {
   const points = modules.map((_, i) => ({ x: width * LANES[i % LANES.length], y: TOP + i * STEP }));
   const end = { x: width * 0.5, y: TOP + modules.length * STEP - 20 };
   const all = [...points, end];
-  const height = end.y + 110;
+  const height = end.y + 140;
   const doneCount = modules.filter((m) => m.status === 'selesai').length;
   const allDone = modules.length > 0 && doneCount === modules.length;
 
@@ -239,11 +257,15 @@ export function PathMap({ modules, recommendedId, playerId }) {
         />
       ))}
 
-      <View style={[styles.finish, { left: end.x - 70, top: end.y - 10 }]}>
+      <View style={[styles.finish, { left: end.x - 100, top: end.y - 10 }]}>
         <View style={[styles.finishBadge, allDone && styles.finishBadgeDone]}>
           <Trophy size={52} locked={!allDone} />
         </View>
-        <Text style={styles.finishText}>{allDone ? 'Juara Literasi Gizi!' : 'Garis finis'}</Text>
+        <Text style={styles.finishText}>{allDone ? 'Juara Literasi Gizi!' : 'Akhir petualangan ini'}</Text>
+        <View style={styles.soon}>
+          <Ionicons name="book-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.soonText}>Petualangan baru segera hadir</Text>
+        </View>
       </View>
     </View>
   );
@@ -289,6 +311,18 @@ const styles = StyleSheet.create({
   },
   decor: { position: 'absolute' },
   nodeWrap: { position: 'absolute', width: 170, alignItems: 'center' },
+  nodeStars: { position: 'absolute', top: -22, flexDirection: 'row', alignItems: 'flex-end', zIndex: 2 },
+  nodeStarMid: { marginHorizontal: -1, marginBottom: 4 },
+  soon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+  },
+  soonText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted, marginLeft: 4 },
   nodeTouch: { width: NODE, height: NODE + 4, alignItems: 'center' },
   node: {
     width: NODE,
@@ -339,7 +373,7 @@ const styles = StyleSheet.create({
   labelTitle: { fontFamily: fonts.heading, fontSize: 14, lineHeight: 18, color: colors.text, textAlign: 'center' },
   labelMeta: { fontFamily: fonts.bodyBold, fontSize: 11, marginTop: 1, textAlign: 'center' },
   jeru: { position: 'absolute', top: 14, zIndex: 3 },
-  finish: { position: 'absolute', width: 140, alignItems: 'center' },
+  finish: { position: 'absolute', width: 200, alignItems: 'center' },
   finishBadge: {
     width: 76,
     height: 76,
