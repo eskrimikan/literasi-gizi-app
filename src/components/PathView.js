@@ -7,6 +7,8 @@ import { LearningApi } from '../services/ApiService';
 import { colors, fonts, palette, radius, shadow, spacing, tones, topicTone, type } from '../theme';
 import { friendlyError, topicLabel } from '../utils/labels';
 import { starsFor } from '../utils/stars';
+import { groupStories, storyOfModule } from '../data/stories';
+import { BookNode, StoryBanner } from './StoryView';
 import { Bush, Flower, Mascot, TopicSticker, Tree, Trophy } from './illustrations';
 import { Button, Caption, Card, EmptyState, ErrorState, Layered, Loading, Pill, Screen, SegmentBar } from './ui';
 
@@ -53,11 +55,12 @@ export function QuestCard({ modules, recommendedId, playerId }) {
   const doneCount = modules.filter((m) => m.status === 'selesai').length;
   const next = modules.find((m) => m.id === recommendedId) || modules.find((m) => m.status !== 'terkunci' && m.status !== 'selesai');
   const allDone = doneCount === modules.length && modules.length > 0;
+  const story = next && !allDone ? storyOfModule(next.id) : null;
 
   return (
     <Layered tone="reward" tilt={2.5} style={styles.questWrap}>
       <Card style={styles.quest} padding={spacing.md + 2} tilt={-1}>
-        <Caption color={colors.primary}>{allDone ? 'Petualangan selesai' : 'Lanjutkan petualangan'}</Caption>
+        <Caption color={colors.primary}>{allDone ? 'Petualangan selesai' : story ? `Lanjutkan cerita ${story.number}: ${story.title}` : 'Lanjutkan petualangan'}</Caption>
         {allDone || !next ? (
           <View style={styles.questRow}>
             <Trophy size={64} />
@@ -210,20 +213,49 @@ const DECOR = [
   (k) => <Tree key={k} size={30} />,
 ];
 
+const BANNER_H = 78;
+const BOOK_STEP = 150;
+
+// Peta belajar dibagi per cerita. Setiap cerita diawali papan judul dan sebuah
+// buku sebagai pembatas, lalu bab-babnya (modul) di jalan yang sama.
+// Cerita yang belum ada isinya tampil sebagai "Segera hadir" di ujung peta.
 export function PathMap({ modules, recommendedId, playerId }) {
   const [width, setWidth] = useState(350);
-  const points = modules.map((_, i) => ({ x: width * LANES[i % LANES.length], y: TOP + i * STEP }));
-  const end = { x: width * 0.5, y: TOP + modules.length * STEP - 20 };
-  const all = [...points, end];
-  const height = end.y + 140;
-  const doneCount = modules.filter((m) => m.status === 'selesai').length;
-  const allDone = modules.length > 0 && doneCount === modules.length;
+  const stories = groupStories(modules);
 
+  const banners = [];
+  const books = [];
+  const nodes = [];
+  let y = 18;
+  stories.forEach((story) => {
+    banners.push({ story, y });
+    y += BANNER_H + 34 + NODE / 2;
+    books.push({ story, x: width * 0.5, y });
+    y += BOOK_STEP;
+    story.items.forEach((module, i) => {
+      nodes.push({ module, x: width * LANES[(i + 1) % LANES.length], y });
+      y += STEP;
+    });
+    y += story.items.length ? -STEP + NODE / 2 + 84 : 30;
+  });
+  const height = y + 20;
+
+  // Jalan melewati semua buku dan bab secara berurutan.
+  const stops = [];
+  stories.forEach((story) => {
+    const book = books.find((b) => b.story.id === story.id);
+    stops.push(book);
+    nodes.filter((n) => story.items.includes(n.module)).forEach((n) => stops.push(n));
+  });
   let d = '';
-  all.forEach((p, i) => {
-    if (i === 0) d = `M${p.x} ${p.y - 40}`;
-    const prev = i === 0 ? { x: p.x, y: p.y - 40 } : all[i - 1];
-    d += ` C${prev.x} ${prev.y + STEP * 0.55} ${p.x} ${p.y - STEP * 0.55} ${p.x} ${p.y}`;
+  stops.forEach((p, i) => {
+    if (i === 0) {
+      d = `M${p.x} ${p.y}`;
+      return;
+    }
+    const prev = stops[i - 1];
+    const gap = p.y - prev.y;
+    d += ` C${prev.x} ${prev.y + gap * 0.55} ${p.x} ${p.y - gap * 0.55} ${p.x} ${p.y}`;
   });
 
   return (
@@ -234,7 +266,7 @@ export function PathMap({ modules, recommendedId, playerId }) {
         <Path d={d} stroke={palette.roadEdge} strokeWidth={3} fill="none" strokeDasharray="10 14" strokeLinecap="round" />
       </Svg>
 
-      {points.map((p, i) => {
+      {nodes.map((p, i) => {
         const left = p.x < width * 0.5;
         const right = p.x > width * 0.5;
         const dx = left ? width * 0.78 : right ? width * 0.1 : i % 2 ? width * 0.08 : width * 0.8;
@@ -245,28 +277,34 @@ export function PathMap({ modules, recommendedId, playerId }) {
         );
       })}
 
-      {modules.map((module, i) => (
+      {banners.map(({ story, y: top }) => (
+        <StoryBanner key={`banner-${story.id}`} story={story} top={top} />
+      ))}
+
+      {books.map(({ story, x, y: by }) => {
+        const first = story.items.find((m) => m.status !== 'terkunci');
+        return (
+          <BookNode
+            key={`book-${story.id}`}
+            story={story}
+            x={x}
+            y={by}
+            onPress={first ? () => openModule(first.id, playerId) : undefined}
+          />
+        );
+      })}
+
+      {nodes.map(({ module, x, y: ny }) => (
         <ModuleNode
           key={module.id}
           module={module}
-          x={points[i].x}
-          y={points[i].y}
-          side={points[i].x >= width * 0.5 ? 'left' : 'right'}
+          x={x}
+          y={ny}
+          side={x >= width * 0.5 ? 'left' : 'right'}
           recommended={recommendedId === module.id}
           onPress={() => openModule(module.id, playerId)}
         />
       ))}
-
-      <View style={[styles.finish, { left: end.x - 100, top: end.y - 10 }]}>
-        <View style={[styles.finishBadge, allDone && styles.finishBadgeDone]}>
-          <Trophy size={52} locked={!allDone} />
-        </View>
-        <Text style={styles.finishText}>{allDone ? 'Juara Literasi Gizi!' : 'Akhir petualangan ini'}</Text>
-        <View style={styles.soon}>
-          <Ionicons name="book-outline" size={14} color={colors.textMuted} />
-          <Text style={styles.soonText}>Petualangan baru segera hadir</Text>
-        </View>
-      </View>
     </View>
   );
 }
@@ -322,6 +360,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.85)',
   },
+  endButton: { marginTop: 8 },
   soonText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted, marginLeft: 4 },
   nodeTouch: { width: NODE, height: NODE + 4, alignItems: 'center' },
   node: {
